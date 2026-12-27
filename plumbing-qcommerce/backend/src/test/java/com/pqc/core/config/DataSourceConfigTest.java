@@ -42,7 +42,7 @@ class DataSourceConfigTest {
     }
 
     @Test
-    void dataSource_parsesRenderPostgresUrlCorrectly() {
+    void dataSource_preservesInternalRenderPostgresHostname() {
         MockEnvironment env = new MockEnvironment();
         DataSourceConfig config = new DataSourceConfig(env);
         ReflectionTestUtils.setField(config, "rawUrl", "postgresql://render_user:super_secret@dpg-c12345:5432/render_db");
@@ -51,7 +51,7 @@ class DataSourceConfigTest {
 
         HikariDataSource ds = config.dataSource();
 
-        assertThat(ds.getJdbcUrl()).isEqualTo("jdbc:postgresql://dpg-c12345.oregon-postgres.render.com:5432/render_db?sslmode=require");
+        assertThat(ds.getJdbcUrl()).isEqualTo("jdbc:postgresql://dpg-c12345:5432/render_db");
         assertThat(ds.getUsername()).isEqualTo("render_user");
         assertThat(ds.getPassword()).isEqualTo("super_secret");
     }

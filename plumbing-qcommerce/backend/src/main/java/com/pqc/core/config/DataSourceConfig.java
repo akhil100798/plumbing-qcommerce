@@ -62,9 +62,6 @@ public class DataSourceConfig {
                     String path = uri.getPath();
                     String query = uri.getRawQuery();
                     if (host != null && !host.isBlank()) {
-                        if (!host.contains(".") && host.startsWith("dpg-")) {
-                            host = host + ".oregon-postgres.render.com";
-                        }
                         String effectiveQuery = query;
                         boolean isCloudPostgresHost = host.endsWith(".render.com")
                                 || host.endsWith(".neon.tech")
