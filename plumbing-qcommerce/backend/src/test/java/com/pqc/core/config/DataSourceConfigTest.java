@@ -51,9 +51,49 @@ class DataSourceConfigTest {
 
         HikariDataSource ds = config.dataSource();
 
-        assertThat(ds.getJdbcUrl()).isEqualTo("jdbc:postgresql://dpg-c12345.oregon-postgres.render.com:5432/render_db");
+        assertThat(ds.getJdbcUrl()).isEqualTo("jdbc:postgresql://dpg-c12345.oregon-postgres.render.com:5432/render_db?sslmode=require");
         assertThat(ds.getUsername()).isEqualTo("render_user");
         assertThat(ds.getPassword()).isEqualTo("super_secret");
+    }
+
+    @Test
+    void dataSource_preservesQueryParamsIncludingSslMode() {
+        MockEnvironment env = new MockEnvironment();
+        DataSourceConfig config = new DataSourceConfig(env);
+        ReflectionTestUtils.setField(
+                config,
+                "rawUrl",
+                "postgresql://db_user:secret@ep-demo.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+        );
+        ReflectionTestUtils.setField(config, "rawUsername", "fallback_user");
+        ReflectionTestUtils.setField(config, "rawPassword", "fallback_pass");
+
+        HikariDataSource ds = config.dataSource();
+
+        assertThat(ds.getJdbcUrl()).isEqualTo(
+                "jdbc:postgresql://ep-demo.us-east-2.aws.neon.tech:5432/neondb?sslmode=require&channel_binding=require"
+        );
+        assertThat(ds.getUsername()).isEqualTo("db_user");
+        assertThat(ds.getPassword()).isEqualTo("secret");
+    }
+
+    @Test
+    void dataSource_appendsSslModeRequireForExternalRenderHostWhenMissing() {
+        MockEnvironment env = new MockEnvironment();
+        DataSourceConfig config = new DataSourceConfig(env);
+        ReflectionTestUtils.setField(
+                config,
+                "rawUrl",
+                "postgresql://render_user:secret@dpg-abc123.oregon-postgres.render.com/fixkart"
+        );
+        ReflectionTestUtils.setField(config, "rawUsername", "fallback_user");
+        ReflectionTestUtils.setField(config, "rawPassword", "fallback_pass");
+
+        HikariDataSource ds = config.dataSource();
+
+        assertThat(ds.getJdbcUrl()).isEqualTo(
+                "jdbc:postgresql://dpg-abc123.oregon-postgres.render.com:5432/fixkart?sslmode=require"
+        );
     }
 
     @Test
