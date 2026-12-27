@@ -24,10 +24,11 @@ const rateLimit = require('express-rate-limit');
 const { RedisStore } = require('rate-limit-redis');
 const axios = require('axios');
 
-const { redis, PLUMBER_GEO_KEY, updatePlumberLocation, findNearbyPlumbers, removePlumberLocation } = require('./services/redisService');
+const { redis, PLUMBER_GEO_KEY, updatePlumberLocation, findNearbyPlumbers, removePlumberLocation, buildGeoKey } = require('./services/redisService');
 const { connectKafka } = require('./services/kafkaService');
 const { verifyToken, socketAuth, normalizeRole } = require('./middleware/authMiddleware');
 const { DELIVERY_PARTNER_GEO_KEY, updateDeliveryPartnerLocation, removeDeliveryPartnerLocation, findNearbyDeliveryPartners, generateOtp, verifyOtp } = require('./services/deliveryService');
+const { startWaveDispatch, acceptOffer } = require('./services/dispatchService');
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
 const DELIVERY_ENABLED = process.env.FEATURE_DELIVERY_ENABLED === 'true';
@@ -211,6 +212,32 @@ function createEdgeApp(options = {}) {
         } catch (error) {
             res.status(500).json({ error: "Internal Server Error" });
         }
+    });
+
+    app.post('/api/v1/edge/dispatch/accept', edgeVerifyToken, async (req, res) => {
+        const { jobId } = req.body || {};
+        if (!jobId) {
+            return res.status(400).json({ error: 'jobId is required' });
+        }
+        const role = normalizeRole(req.user?.role);
+        if (role !== 'PLUMBER' && role !== 'DELIVERY_PARTNER') {
+            return res.status(403).json({ error: 'Only service or delivery partners can accept offers.' });
+        }
+        const workerId = req.user.id || req.user.userId || req.user.sub;
+        if (!workerId) {
+            return res.status(400).json({ error: 'Worker identity missing from token.' });
+        }
+        try {
+            const result = await acceptOffer({ jobId, workerId, redisClient: edgeRedis });
+            return res.status(result.accepted ? 200 : 409).json(result);
+        } catch (err) {
+            return res.status(500).json({ error: 'Failed to process offer acceptance.' });
+        }
+    });
+
+    app.get('/api/v1/edge/geo/key', edgeVerifyToken, (req, res) => {
+        const { cityId = 'default', skillCode = 'PLUMBER' } = req.query || {};
+        res.json({ geoKey: buildGeoKey(cityId, skillCode) });
     });
 
     app.post('/api/v1/edge/delivery/otp/generate', edgeVerifyToken, async (req, res) => {
@@ -531,6 +558,20 @@ function createEdgeApp(options = {}) {
             }
 
             await edgeUpdateDeliveryPartnerLocation(socket.user.partnerId, longitude, latitude);
+        });
+
+        // 8. Atomic job offer accept / decline
+        socket.on('accept_job_offer', async (payload = {}) => {
+            const { jobId } = payload || {};
+            if (!jobId) {
+                return socket.emit('error', { message: 'Invalid payload: jobId is required.' });
+            }
+            const role = normalizeRole(socket.user?.role);
+            if (role !== 'PLUMBER' && role !== 'DELIVERY_PARTNER') {
+                return socket.emit('error', { message: 'Authorization Denied: Only partners may accept offers.' });
+            }
+            const result = await acceptOffer({ jobId, workerId: socket.user.userId, redisClient: edgeRedis });
+            socket.emit(result.accepted ? 'JOB_OFFER_ACCEPTED' : 'JOB_OFFER_ALREADY_CLAIMED', result);
         });
 
         socket.on('disconnect', async () => {

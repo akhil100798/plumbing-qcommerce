@@ -8,6 +8,51 @@ const kafka = new Kafka({
 });
 
 const consumer = kafka.consumer({ groupId: 'edge-websocket-group' });
+const producer = kafka.producer();
+
+async function processWithRetryAndDlq({
+    topic,
+    message,
+    handler,
+    dlqProducer = producer,
+    maxRetries = 3,
+    baseDelayMs = 150
+}) {
+    let lastError = null;
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+            await handler();
+            return { ok: true, attempts: attempt, dlq: false };
+        } catch (err) {
+            lastError = err;
+            console.warn(`[KAFKA-RETRY] ${topic} attempt ${attempt}/${maxRetries} failed: ${err.message}`);
+            if (attempt < maxRetries && baseDelayMs > 0) {
+                await new Promise(resolve => setTimeout(resolve, baseDelayMs * Math.pow(2, attempt - 1)));
+            }
+        }
+    }
+
+    const dlqTopic = `${topic}.dlq`;
+    const envelope = {
+        originalTopic: topic,
+        error: lastError ? lastError.message : 'Unknown error',
+        attempts: maxRetries,
+        payload: message && message.value ? message.value.toString() : null,
+        failedAt: new Date().toISOString()
+    };
+    try {
+        if (dlqProducer && typeof dlqProducer.send === 'function') {
+            await dlqProducer.send({
+                topic: dlqTopic,
+                messages: [{ value: JSON.stringify(envelope) }]
+            });
+            console.error(`[KAFKA-DLQ] Routed failed message from ${topic} to ${dlqTopic}`);
+        }
+    } catch (dlqErr) {
+        console.error(`[KAFKA-DLQ] CRITICAL: Failed to publish to ${dlqTopic}: ${dlqErr.message}`);
+    }
+    return { ok: false, attempts: maxRetries, dlq: true, dlqTopic, error: envelope.error };
+}
 
 /**
  * Shared helper: find nearby delivery partners and broadcast a DELIVERY_JOB_OFFER.
@@ -37,6 +82,7 @@ async function dispatchDeliveryPartners(io, data) {
 async function connectKafka(io) {
     try {
         await consumer.connect();
+        await producer.connect().catch(err => console.warn('[KAFKA] DLQ producer unavailable:', err.message));
         console.log(`Kafka Consumer connected to ${process.env.KAFKA_BROKER || 'localhost:9092'}`);
 
         await consumer.subscribe({ topic: 'order-accepted', fromBeginning: false });
@@ -72,52 +118,58 @@ async function connectKafka(io) {
                 }
 
                 if (topic === 'order-confirmed') {
-                    try {
-                        const data = JSON.parse(eventValue);
-                        console.log(`[KAFKA] Order confirmed:`, data);
-                        await dispatchDeliveryPartners(io, data);
-                    } catch (err) {
-                        console.error('Failed to handle order-confirmed event:', err);
-                    }
+                    await processWithRetryAndDlq({
+                        topic,
+                        message,
+                        handler: async () => {
+                            const data = JSON.parse(eventValue);
+                            console.log(`[KAFKA] Order confirmed:`, data);
+                            await dispatchDeliveryPartners(io, data);
+                        }
+                    });
                 }
 
                 // Phase 3: Plumber raised a mid-job material request
                 // → Push a payment approval prompt to the customer
                 if (topic === 'material-request-created') {
-                    try {
-                        const data = JSON.parse(eventValue);
-                        console.log(`[KAFKA] Material request created:`, data);
-                        io.to(`customer_${data.customerId}`).emit('MATERIAL_PAYMENT_REQUIRED', {
-                            productOrderId: data.productOrderId,
-                            serviceOrderId: data.serviceOrderId,
-                            plumberName: data.plumberName,
-                            totalAmount: data.totalAmount,
-                            message: `Your plumber ${data.plumberName} needs parts for the job. Please approve the payment of ₹${data.totalAmount}.`
-                        });
-                        console.log(`Pushed MATERIAL_PAYMENT_REQUIRED to customer_${data.customerId}`);
-                    } catch (err) {
-                        console.error('Failed to handle material-request-created event:', err);
-                    }
+                    await processWithRetryAndDlq({
+                        topic,
+                        message,
+                        handler: async () => {
+                            const data = JSON.parse(eventValue);
+                            console.log(`[KAFKA] Material request created:`, data);
+                            io.to(`customer_${data.customerId}`).emit('MATERIAL_PAYMENT_REQUIRED', {
+                                productOrderId: data.productOrderId,
+                                serviceOrderId: data.serviceOrderId,
+                                plumberName: data.plumberName,
+                                totalAmount: data.totalAmount,
+                                message: `Your plumber ${data.plumberName} needs parts for the job. Please approve the payment of ₹${data.totalAmount}.`
+                            });
+                            console.log(`Pushed MATERIAL_PAYMENT_REQUIRED to customer_${data.customerId}`);
+                        }
+                    });
                 }
 
                 // Phase 3: Customer paid for parts → trigger delivery dispatch
                 // AND notify the on-site plumber that parts are en route
                 if (topic === 'material-order-confirmed') {
-                    try {
-                        const data = JSON.parse(eventValue);
-                        console.log(`[KAFKA] Material order confirmed:`, data);
-                        await dispatchDeliveryPartners(io, data);
-                        // Notify the plumber at the job site
-                        if (data.serviceOrderId) {
-                            io.to(`service_${data.serviceOrderId}`).emit('PARTS_EN_ROUTE', {
-                                productOrderId: data.orderId,
-                                message: 'Parts approved and a delivery partner has been dispatched to your location.'
-                            });
-                            console.log(`Pushed PARTS_EN_ROUTE to service_${data.serviceOrderId} room`);
+                    await processWithRetryAndDlq({
+                        topic,
+                        message,
+                        handler: async () => {
+                            const data = JSON.parse(eventValue);
+                            console.log(`[KAFKA] Material order confirmed:`, data);
+                            await dispatchDeliveryPartners(io, data);
+                            // Notify the plumber at the job site
+                            if (data.serviceOrderId) {
+                                io.to(`service_${data.serviceOrderId}`).emit('PARTS_EN_ROUTE', {
+                                    productOrderId: data.orderId,
+                                    message: 'Parts approved and a delivery partner has been dispatched to your location.'
+                                });
+                                console.log(`Pushed PARTS_EN_ROUTE to service_${data.serviceOrderId} room`);
+                            }
                         }
-                    } catch (err) {
-                        console.error('Failed to handle material-order-confirmed event:', err);
-                    }
+                    });
                 }
             },
         });
@@ -126,4 +178,4 @@ async function connectKafka(io) {
     }
 }
 
-module.exports = { connectKafka };
+module.exports = { connectKafka, processWithRetryAndDlq };

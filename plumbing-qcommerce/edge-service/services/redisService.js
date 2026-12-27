@@ -41,9 +41,15 @@ if (process.env.MOCK_EDGE === 'true') {
             console.log(`[MOCK REDIS] GEORADIUS ${key} [MASKED] ${radius} ${unit}`);
             return [['1', '0.8'], ['2', '1.9']];
         },
-        set: async (key, val, ex, ttl) => {
+        set: async (key, val, ...args) => {
+            const hasNx = args.some(a => String(a).toUpperCase() === 'NX');
+            const exIdx = args.findIndex(a => String(a).toUpperCase() === 'EX');
+            const ttl = exIdx >= 0 ? args[exIdx + 1] : undefined;
+            if (hasNx && mockStore.has(key)) {
+                return null;
+            }
             console.log(`[MOCK REDIS] SET ${key} = ${key.startsWith('otp:') ? '[MASKED]' : val} (TTL: ${ttl})`);
-            mockStore.set(key, val);
+            mockStore.set(key, String(val));
             return 'OK';
         },
         get: async (key) => {
@@ -166,12 +172,70 @@ async function removePlumberLocation(plumberId) {
     console.log(`[GEO-EVICT] Removed disconnected plumber ${plumberId} from ${PLUMBER_GEO_KEY}`);
 }
 
+function buildGeoKey(cityId = 'default', skillCode = 'PLUMBER') {
+    const city = String(cityId || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    const skill = String(skillCode || 'PLUMBER').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+    return `geo:${city}:${skill}`;
+}
+
+async function updateWorkerLocation(workerId, longitude, latitude, cityId = 'default', skillCode = 'PLUMBER') {
+    const key = buildGeoKey(cityId, skillCode);
+    await redis.geoadd(key, longitude, latitude, String(workerId));
+    await redis.set(`${PLUMBER_HEARTBEAT_PREFIX}${workerId}`, Date.now().toString(), 'EX', PLUMBER_TTL_SECONDS);
+    return key;
+}
+
+async function findNearbyWorkers(longitude, latitude, radiusKm = 5, cityId = 'default', skillCode = 'PLUMBER') {
+    const key = buildGeoKey(cityId, skillCode);
+    if (process.env.MOCK_EDGE === 'true') {
+        return [
+            { workerId: '1', distance: 1.2, geoKey: key },
+            { workerId: '2', distance: 2.5, geoKey: key }
+        ];
+    }
+    const nearby = await redis.geosearch(
+        key, 'FROMLONLAT', longitude, latitude, 'BYRADIUS', radiusKm, 'km', 'WITHDIST', 'ASC'
+    );
+    const active = [];
+    for (const res of (nearby || [])) {
+        const workerId = res[0];
+        const distance = parseFloat(res[1]);
+        const isAlive = await redis.exists(`${PLUMBER_HEARTBEAT_PREFIX}${workerId}`);
+        if (isAlive) {
+            active.push({ workerId, distance, geoKey: key });
+        } else {
+            await redis.zrem(key, String(workerId)).catch(() => {});
+        }
+    }
+    return active;
+}
+
+async function acquireDispatchLock(jobId, workerId, ttlSeconds = 300, client = redis) {
+    const lockKey = `lock:dispatch:${jobId}`;
+    const result = await client.set(lockKey, String(workerId), 'EX', ttlSeconds, 'NX');
+    return result === 'OK';
+}
+
+async function getDispatchLockOwner(jobId, client = redis) {
+    return client.get(`lock:dispatch:${jobId}`);
+}
+
+async function releaseDispatchLock(jobId, client = redis) {
+    return client.del(`lock:dispatch:${jobId}`);
+}
+
 module.exports = {
     redis,
     PLUMBER_GEO_KEY,
     PLUMBER_HEARTBEAT_PREFIX,
     PLUMBER_TTL_SECONDS,
+    buildGeoKey,
     updatePlumberLocation,
     findNearbyPlumbers,
-    removePlumberLocation
+    removePlumberLocation,
+    updateWorkerLocation,
+    findNearbyWorkers,
+    acquireDispatchLock,
+    getDispatchLockOwner,
+    releaseDispatchLock
 };
