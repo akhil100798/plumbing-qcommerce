@@ -95,8 +95,13 @@ jobs:
     name: Mobile Apps CI
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         app-directory: [ customer-app, plumber-app, store-app ]
+    env:
+      EXPO_PUBLIC_BACKEND_URL: http://localhost:8081
+      EXPO_PUBLIC_EDGE_URL: http://localhost:3000
+      CI: "1"
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
@@ -104,26 +109,31 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "22"
           cache: 'npm'
           cache-dependency-path: plumbing-qcommerce/${{ matrix.app-directory }}/package-lock.json
 
       - name: Install dependencies
+        working-directory: plumbing-qcommerce/${{ matrix.app-directory }}
+        run: npm ci
+
+      - name: Ensure Linux native Rolldown binding
+        if: runner.os == 'Linux'
+        working-directory: plumbing-qcommerce/${{ matrix.app-directory }}
         run: |
-          cd plumbing-qcommerce/${{ matrix.app-directory }}
-          npm ci --legacy-peer-deps
+          if [ -f node_modules/rolldown/package.json ]; then
+            ROLLDOWN_VER=$(node -p "require('./node_modules/rolldown/package.json').version")
+            node -e "require.resolve('@rolldown/binding-linux-x64-gnu')" 2>/dev/null || npm install --no-save "@rolldown/binding-linux-x64-gnu@${ROLLDOWN_VER}"
+          fi
 
       - name: Run typecheck
-        run: |
-          cd plumbing-qcommerce/${{ matrix.app-directory }}
-          npm run typecheck
+        working-directory: plumbing-qcommerce/${{ matrix.app-directory }}
+        run: npm run typecheck
 
       - name: Run tests
-        run: |
-          cd plumbing-qcommerce/${{ matrix.app-directory }}
-          npm test
+        working-directory: plumbing-qcommerce/${{ matrix.app-directory }}
+        run: npm test
 
       - name: Export web bundle (Expo)
-        run: |
-          cd plumbing-qcommerce/${{ matrix.app-directory }}
-          npm run build
+        working-directory: plumbing-qcommerce/${{ matrix.app-directory }}
+        run: npx expo export --platform web

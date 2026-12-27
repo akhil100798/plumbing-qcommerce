@@ -55,14 +55,14 @@ class DeliveryOtpServiceTest {
         String hashKey = "delivery-otp:123:456:hash";
         String attemptsKey = "delivery-otp:123:456:attempts";
 
-        when(redisTemplate.hasKey(cooldownKey)).thenReturn(false);
+        when(valueOperations.setIfAbsent(cooldownKey, "active", 60L, TimeUnit.SECONDS)).thenReturn(true);
 
         String otp = deliveryOtpService.generateOtp(orderId, partnerId);
 
         assertThat(otp).hasSize(6).containsPattern("\\d{6}");
         verify(valueOperations).set(eq(hashKey), anyString(), eq(900L), eq(TimeUnit.SECONDS));
         verify(redisTemplate).delete(attemptsKey);
-        verify(valueOperations).set(eq(cooldownKey), eq("active"), eq(60L), eq(TimeUnit.SECONDS));
+        verify(valueOperations).setIfAbsent(eq(cooldownKey), eq("active"), eq(60L), eq(TimeUnit.SECONDS));
     }
 
     @Test
@@ -71,7 +71,7 @@ class DeliveryOtpServiceTest {
         Long partnerId = 456L;
         String cooldownKey = "delivery-otp:123:456:cooldown";
 
-        when(redisTemplate.hasKey(cooldownKey)).thenReturn(true);
+        when(valueOperations.setIfAbsent(cooldownKey, "active", 60L, TimeUnit.SECONDS)).thenReturn(false);
 
         assertThatThrownBy(() -> deliveryOtpService.generateOtp(orderId, partnerId))
                 .isInstanceOf(IllegalStateException.class)
