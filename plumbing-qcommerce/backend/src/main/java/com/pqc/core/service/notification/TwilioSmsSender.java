@@ -2,8 +2,10 @@ package com.pqc.core.service.notification;
 
 import com.pqc.core.util.PhoneMaskingUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -13,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -46,6 +49,16 @@ public class TwilioSmsSender implements SmsSender {
     private final HttpClient httpClient;
     private final AtomicInteger consecutiveFailures = new AtomicInteger(0);
     private final AtomicLong circuitTripTimestamp = new AtomicLong(0L);
+    private Environment environment;
+
+    @Autowired(required = false)
+    public void setEnvironment(Environment environment) {
+        this.environment = environment;
+    }
+
+    private boolean isProdProfile() {
+        return environment != null && Arrays.asList(environment.getActiveProfiles()).contains("prod");
+    }
 
     public TwilioSmsSender() {
         this(null, null, null, null);
@@ -87,6 +100,10 @@ public class TwilioSmsSender implements SmsSender {
         String maskedPhone = PhoneMaskingUtil.mask(phoneNumber);
 
         if (!isConfigured()) {
+            if (isProdProfile()) {
+                log.error("[SMS-TWILIO] Live Twilio credentials missing in prod profile for {}.", maskedPhone);
+                throw new IllegalStateException("Twilio live credentials are required in production.");
+            }
             log.info("[SMS-TWILIO] Live Twilio credentials not configured. Code transmission simulated for {}.", maskedPhone);
             return;
         }

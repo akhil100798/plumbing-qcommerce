@@ -1,7 +1,14 @@
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'test' && process.env.DOTENV_CONFIG_PATH !== 'none') {
+    require('dotenv').config();
+}
 const jwt = require('jsonwebtoken');
 const axios = require('axios');
 const { redis } = require('../services/redisService');
+
+function normalizeRole(role) {
+    if (!role || typeof role !== 'string') return '';
+    return role.trim().toUpperCase().replace(/^ROLE_/, '');
+}
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
@@ -95,21 +102,23 @@ const socketAuth = async (socket, next) => {
         }
 
         // 3. Populate base user info (socket.user model)
+        const normalizedRole = normalizeRole(user.role);
         const socketUser = {
             userId: user.id,
-            role: user.role, // e.g. "CUSTOMER", "PLUMBER", "DELIVERY_PARTNER", "STORE_MANAGER"
+            role: normalizedRole, // e.g. "CUSTOMER", "PLUMBER", "DELIVERY_PARTNER", "STORE_MANAGER"
             email: user.email,
-            phone: user.phone
+            phone: user.phone,
+            token: cleanToken
         };
 
         // 4. Populate role-specific IDs
-        if (user.role === 'CUSTOMER') {
+        if (normalizedRole === 'CUSTOMER') {
             socketUser.customerId = user.id;
-        } else if (user.role === 'PLUMBER') {
+        } else if (normalizedRole === 'PLUMBER') {
             socketUser.plumberId = user.id;
-        } else if (user.role === 'DELIVERY_PARTNER') {
+        } else if (normalizedRole === 'DELIVERY_PARTNER') {
             socketUser.partnerId = user.id;
-        } else if (user.role === 'STORE_MANAGER') {
+        } else if (normalizedRole === 'STORE_MANAGER') {
             const storeCacheKey = `auth:store:${user.id}`;
             let cachedStoreId = null;
             try {
@@ -162,4 +171,4 @@ const socketAuth = async (socket, next) => {
     }
 };
 
-module.exports = { verifyToken, socketAuth, EFFECTIVE_SECRET };
+module.exports = { verifyToken, socketAuth, normalizeRole, EFFECTIVE_SECRET };

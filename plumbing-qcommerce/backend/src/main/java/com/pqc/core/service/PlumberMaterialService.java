@@ -305,15 +305,33 @@ public class PlumberMaterialService {
         if (request.getStatus() != ProductOrderStatus.STORE_REVIEWING)
             throw error(HttpStatus.CONFLICT, "Request is not awaiting review");
         boolean partial = false;
-        for (ProductOrderItem item : request.getItems()) {
-            int quantity = quantities == null ? item.getQuantity() : quantities.getOrDefault(item.getProduct().getId(), 0);
+        BigDecimal recomputedTotal = BigDecimal.ZERO;
+        List<ProductOrderItem> orderedItems = request.getItems().stream()
+                .sorted(Comparator.comparing(i -> i.getProduct().getId()))
+                .toList();
+        for (ProductOrderItem item : orderedItems) {
+            Long productId = item.getProduct().getId();
+            int quantity = quantities == null ? item.getQuantity() : quantities.getOrDefault(productId, 0);
             if (quantity < 0 || quantity > item.getQuantity()) throw error(HttpStatus.BAD_REQUEST, "Invalid approved quantity");
-            item.setReservedQuantity(quantity); partial |= quantity < item.getQuantity();
+            if (quantity > 0) {
+                Stock stock = stocks.findForUpdateByStoreIdAndProductId(request.getStore().getId(), productId)
+                        .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Stock not found for product " + productId));
+                if (stock.getAvailableQuantity() < quantity) {
+                    throw error(HttpStatus.CONFLICT, "Insufficient stock for product " + productId);
+                }
+                BigDecimal unitPrice = item.getUnitPriceSnapshot() != null
+                        ? item.getUnitPriceSnapshot()
+                        : (item.getPrice() != null ? item.getPrice() : BigDecimal.ZERO);
+                recomputedTotal = recomputedTotal.add(unitPrice.multiply(BigDecimal.valueOf(quantity)));
+            }
+            item.setReservedQuantity(quantity);
+            partial |= quantity < item.getQuantity();
         }
         if (request.getItems().stream().allMatch(i -> i.getReservedQuantity() == 0))
             throw error(HttpStatus.BAD_REQUEST, "Approve at least one item");
         ProductOrderStatus newStatus = partial ? ProductOrderStatus.PARTIALLY_AVAILABLE : ProductOrderStatus.APPROVED;
         ProductOrderStatus prev = request.getStatus();
+        request.setTotalAmount(recomputedTotal);
         request.setStatus(newStatus);
         request.setStoreConfirmedAt(LocalDateTime.now());
         ProductOrder saved = requests.save(request);
@@ -335,7 +353,7 @@ public class PlumberMaterialService {
         ServiceOrder job = request.getServiceOrder();
         if (job != null && Set.of(OrderStatus.WAITING_FOR_STORE, OrderStatus.MATERIALS_REQUIRED,
                 OrderStatus.READY_FOR_PRODUCT_PICKUP, OrderStatus.PLUMBER_COLLECTING_PRODUCTS).contains(job.getStatus())) {
-            job.setStatus(OrderStatus.MATERIALS_REQUIRED);
+            job.setStatus(OrderStatus.IN_PROGRESS);
             jobs.save(job);
         }
         ProductOrder saved = requests.save(request);
@@ -577,6 +595,14 @@ public class PlumberMaterialService {
         }
         request.setStatus(ProductOrderStatus.CANCELLED);
         if (reason != null) request.setNotes(reason);
+        ServiceOrder job = request.getServiceOrder();
+        if (job != null && Set.of(OrderStatus.WAITING_FOR_STORE, OrderStatus.MATERIALS_REQUIRED,
+                OrderStatus.READY_FOR_PRODUCT_PICKUP, OrderStatus.PLUMBER_COLLECTING_PRODUCTS).contains(job.getStatus())) {
+            OrderStatus prevJobStatus = job.getStatus();
+            job.setStatus(OrderStatus.IN_PROGRESS);
+            jobs.save(job);
+            recordServiceOrderHistory(job.getId(), prevJobStatus, OrderStatus.IN_PROGRESS, actor, reason != null ? reason : "Material request cancelled by admin");
+        }
         ProductOrder saved = requests.save(request);
         recordHistory(saved.getId(), prev, ProductOrderStatus.CANCELLED, actor, reason);
         saveToOutbox(String.valueOf(saved.getId()), "MATERIAL_CANCELLED", "material-events",
@@ -621,7 +647,12 @@ public class PlumberMaterialService {
             Stock stock = lockedStocks.get(stockKey(newStoreId, item.getProduct().getId()));
             
             if (shouldReserve) {
-                int quantityToReserve = item.getReservedQuantity() > 0 ? item.getReservedQuantity() : item.getQuantity();
+                int quantityToReserve = request.getStatus() == ProductOrderStatus.PARTIALLY_AVAILABLE
+                        ? Math.max(0, item.getReservedQuantity())
+                        : (item.getReservedQuantity() > 0 ? item.getReservedQuantity() : 0);
+                if (quantityToReserve == 0) {
+                    continue;
+                }
                 if (stock.getAvailableQuantity() < quantityToReserve) {
                     throw error(HttpStatus.CONFLICT, "Insufficient stock at new store for product " + item.getProduct().getId());
                 }

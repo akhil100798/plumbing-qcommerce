@@ -12,6 +12,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
+import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.concurrent.TimeUnit;
@@ -53,9 +54,13 @@ public class DeliveryOtpService {
     public String generateOtp(Long orderId, Long deliveryPartnerId) {
         StringRedisTemplate redis = redis();
         String cooldownKey = String.format(KEY_COOLDOWN, orderId, deliveryPartnerId);
-        if (redis != null && Boolean.TRUE.equals(redis.hasKey(cooldownKey))) {
-            log.warn("Resend cooldown active for order {}, delivery partner {}", orderId, deliveryPartnerId);
-            throw new IllegalStateException("Resend cooldown active. Please wait.");
+        if (redis != null) {
+            Boolean acquired = redis.opsForValue().setIfAbsent(
+                    cooldownKey, "active", deliveryOtpProperties.getCooldownSeconds(), TimeUnit.SECONDS);
+            if (!Boolean.TRUE.equals(acquired)) {
+                log.warn("Resend cooldown active for order {}, delivery partner {}", orderId, deliveryPartnerId);
+                throw new IllegalStateException("Resend cooldown active. Please wait.");
+            }
         }
 
         // 1. Generate secure OTP with configured length
@@ -70,19 +75,22 @@ public class DeliveryOtpService {
         String otp = sb.toString();
 
         if (redis != null) {
-            // 2. Hash the OTP with context (orderId, deliveryPartnerId)
-            String hash = hashOtp(orderId, deliveryPartnerId, otp);
+            try {
+                // 2. Hash the OTP with context (orderId, deliveryPartnerId)
+                String hash = hashOtp(orderId, deliveryPartnerId, otp);
 
-            // 3. Save hash to Redis with configured expiry
-            String hashKey = String.format(KEY_HASH, orderId, deliveryPartnerId);
-            redis.opsForValue().set(hashKey, hash, deliveryOtpProperties.getExpirySeconds(), TimeUnit.SECONDS);
+                // 3. Save hash to Redis with configured expiry
+                String hashKey = String.format(KEY_HASH, orderId, deliveryPartnerId);
+                redis.opsForValue().set(hashKey, hash, deliveryOtpProperties.getExpirySeconds(), TimeUnit.SECONDS);
 
-            // 4. Reset attempts count
-            String attemptsKey = String.format(KEY_ATTEMPTS, orderId, deliveryPartnerId);
-            redis.delete(attemptsKey);
-
-            // 5. Set resend cooldown
-            redis.opsForValue().set(cooldownKey, "active", deliveryOtpProperties.getCooldownSeconds(), TimeUnit.SECONDS);
+                // 4. Reset attempts count
+                String attemptsKey = String.format(KEY_ATTEMPTS, orderId, deliveryPartnerId);
+                redis.delete(attemptsKey);
+            } catch (RuntimeException e) {
+                // Release cooldown lock if persisting OTP state fails
+                redis.delete(cooldownKey);
+                throw e;
+            }
         }
 
         return otp;
@@ -139,9 +147,11 @@ public class DeliveryOtpService {
             return false;
         }
 
-        // 2. Hash input and verify
+        // 2. Hash input and verify using constant-time comparison
         String inputHash = hashOtp(orderId, deliveryPartnerId, code);
-        if (storedHash.equals(inputHash)) {
+        if (MessageDigest.isEqual(
+                storedHash.getBytes(StandardCharsets.UTF_8),
+                inputHash.getBytes(StandardCharsets.UTF_8))) {
             // Replay protection: delete OTP state upon success
             redis.delete(hashKey);
             redis.delete(attemptsKey);

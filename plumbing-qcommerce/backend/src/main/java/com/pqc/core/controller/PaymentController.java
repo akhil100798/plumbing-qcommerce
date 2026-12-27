@@ -307,6 +307,11 @@ public class PaymentController {
                     "status", "ok",
                     "message", "Webhook verified and processed"
             ));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", "error",
+                    "message", e.getReason() != null ? e.getReason() : "Service unavailable"
+            ));
         } catch (Exception e) {
             log.error("[PAYMENT-WEBHOOK] Error processing webhook event: {}", e.getMessage(), e);
             // Never leak raw exception traces in webhook responses
@@ -419,6 +424,10 @@ public class PaymentController {
             return;
         }
 
+        if (finalizationService == null) {
+            log.error("[PAYMENT-WEBHOOK] PaymentFinalizationService is unavailable; cannot finalize capture for order #{}", orderId);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Payment finalization service unavailable");
+        }
         finalizationService.finalizeCapture(claimed.getId(), effectiveTxId);
         log.info("[PAYMENT-WEBHOOK] Successfully finalized payment capture for order #{} with transaction {}",
                 orderId, effectiveTxId);

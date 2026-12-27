@@ -1,4 +1,6 @@
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'test' && process.env.DOTENV_CONFIG_PATH !== 'none') {
+    require('dotenv').config();
+}
 const Redis = process.env.NODE_ENV === 'test' ? class MockRedis extends require('events') {
     constructor() {
         super();
@@ -19,6 +21,10 @@ const PLUMBER_HEARTBEAT_PREFIX = 'plumber:heartbeat:';
 const PLUMBER_TTL_SECONDS = 300; // 5 minutes TTL to prevent phantom dispatch
 
 // Connect to the Redis container initialized in Phase 1
+if (process.env.NODE_ENV === 'production' && process.env.MOCK_EDGE === 'true') {
+    console.error("CRITICAL CONFIG ERROR: MOCK_EDGE=true is forbidden in production environment!");
+    process.exit(1);
+}
 let redis;
 if (process.env.MOCK_EDGE === 'true') {
     const mockStore = new Map();
@@ -151,11 +157,21 @@ async function findNearbyPlumbers(longitude, latitude, radiusKm = 5) {
     return activePlumbers;
 }
 
+async function removePlumberLocation(plumberId) {
+    if (!plumberId) return;
+    await Promise.all([
+        redis.zrem(PLUMBER_GEO_KEY, String(plumberId)),
+        redis.del(`${PLUMBER_HEARTBEAT_PREFIX}${plumberId}`)
+    ]);
+    console.log(`[GEO-EVICT] Removed disconnected plumber ${plumberId} from ${PLUMBER_GEO_KEY}`);
+}
+
 module.exports = {
     redis,
     PLUMBER_GEO_KEY,
     PLUMBER_HEARTBEAT_PREFIX,
     PLUMBER_TTL_SECONDS,
     updatePlumberLocation,
-    findNearbyPlumbers
+    findNearbyPlumbers,
+    removePlumberLocation
 };

@@ -1,8 +1,10 @@
 package com.pqc.core.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -15,6 +17,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -52,6 +55,16 @@ public class RazorpayPaymentGatewayAdapter implements PaymentGatewayAdapter {
     private String webhookSecret;
 
     private final HttpClient httpClient;
+    private Environment environment;
+
+    @Autowired(required = false)
+    public void setEnvironment(Environment environment) {
+        this.environment = environment;
+    }
+
+    private boolean isProdProfile() {
+        return environment != null && Arrays.asList(environment.getActiveProfiles()).contains("prod");
+    }
 
     public RazorpayPaymentGatewayAdapter() {
         this.httpClient = HttpClient.newBuilder()
@@ -97,6 +110,10 @@ public class RazorpayPaymentGatewayAdapter implements PaymentGatewayAdapter {
         long amountInPaise = amount.multiply(BigDecimal.valueOf(100)).longValue();
 
         if (!isLiveConfigured()) {
+            if (isProdProfile()) {
+                log.error("[RAZORPAY] Live credentials missing in prod profile for service order #{}", orderId);
+                throw new IllegalStateException("Razorpay live credentials are required in production.");
+            }
             String simOrderId = "order_sim_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
             log.info("[RAZORPAY-SANDBOX] Live credentials not set; generated simulated Razorpay order {} for service order #{} (amount: {} {})",
                     simOrderId, orderId, amount, cur);
@@ -131,6 +148,10 @@ public class RazorpayPaymentGatewayAdapter implements PaymentGatewayAdapter {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Razorpay order creation interrupted", e);
         } catch (Exception e) {
+            if (isProdProfile()) {
+                log.error("[RAZORPAY] Remote order creation failed in prod profile for order #{}: {}", orderId, e.getMessage(), e);
+                throw new IllegalStateException("Razorpay order creation failed in production: " + e.getMessage(), e);
+            }
             log.warn("[RAZORPAY] Remote order creation exception: {}. Falling back to sandbox order.", e.getMessage());
             String fallbackId = "order_sim_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
             return new RazorpayCheckoutOrder(orderId, fallbackId, amount, amountInPaise, cur, getKeyId());

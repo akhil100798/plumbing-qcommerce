@@ -3,33 +3,89 @@ const { redis } = require('./redisService');
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
 const DELIVERY_PARTNER_GEO_KEY = 'delivery_partners_location';
+const DELIVERY_PARTNER_HEARTBEAT_PREFIX = 'delivery:heartbeat:';
+const DELIVERY_PARTNER_TTL_SECONDS = 300; // 5 minutes TTL to prevent phantom dispatch
 
 /**
- * Updates a delivery partner's live location using Redis Geo-indexing
+ * Updates a delivery partner's live location using Redis Geo-indexing and companion TTL key
  */
 async function updateDeliveryPartnerLocation(partnerId, longitude, latitude) {
     await redis.geoadd(DELIVERY_PARTNER_GEO_KEY, longitude, latitude, String(partnerId));
-    console.log(`Updated live location for Delivery Partner ${partnerId}`);
+    await redis.set(`${DELIVERY_PARTNER_HEARTBEAT_PREFIX}${partnerId}`, Date.now().toString(), 'EX', DELIVERY_PARTNER_TTL_SECONDS);
+    console.log(`Updated live location for Delivery Partner ${partnerId} (TTL: ${DELIVERY_PARTNER_TTL_SECONDS}s)`);
 }
 
 /**
- * Finds all active delivery partners within a certain radius
+ * Removes a disconnected delivery partner from geo index and heartbeat key
+ */
+async function removeDeliveryPartnerLocation(partnerId) {
+    if (!partnerId) return;
+    await Promise.all([
+        redis.zrem(DELIVERY_PARTNER_GEO_KEY, String(partnerId)),
+        redis.del(`${DELIVERY_PARTNER_HEARTBEAT_PREFIX}${partnerId}`)
+    ]);
+    console.log(`[GEO-EVICT] Removed disconnected delivery partner ${partnerId} from ${DELIVERY_PARTNER_GEO_KEY}`);
+}
+
+/**
+ * Finds all active delivery partners within a certain radius, evicting expired offline partners
  */
 async function findNearbyDeliveryPartners(longitude, latitude, radiusKm = 10) {
-    const nearby = await redis.georadius(
-        DELIVERY_PARTNER_GEO_KEY,
-        longitude,
-        latitude,
-        radiusKm,
-        'km',
-        'WITHDIST',
-        'ASC'
-    );
-    
-    return nearby.map(res => ({
-        partnerId: res[0],
-        distance: parseFloat(res[1])
-    }));
+    if (process.env.MOCK_EDGE === 'true') {
+        return [
+            { partnerId: '1', distance: 0.8 },
+            { partnerId: '2', distance: 1.9 }
+        ];
+    }
+    let nearby = [];
+    try {
+        nearby = await redis.geosearch(
+            DELIVERY_PARTNER_GEO_KEY,
+            'FROMLONLAT',
+            longitude,
+            latitude,
+            'BYRADIUS',
+            radiusKm,
+            'km',
+            'WITHDIST',
+            'ASC'
+        );
+    } catch (err) {
+        try {
+            nearby = await redis.georadius(
+                DELIVERY_PARTNER_GEO_KEY,
+                longitude,
+                latitude,
+                radiusKm,
+                'km',
+                'WITHDIST',
+                'ASC'
+            );
+        } catch (innerErr) {
+            console.error('Redis delivery GEO query failed:', innerErr.message);
+            return [];
+        }
+    }
+
+    if (!Array.isArray(nearby) || nearby.length === 0) {
+        return [];
+    }
+
+    const activePartners = [];
+    for (const res of nearby) {
+        const partnerId = res[0];
+        const distance = parseFloat(res[1]);
+        const heartbeatKey = `${DELIVERY_PARTNER_HEARTBEAT_PREFIX}${partnerId}`;
+        const isAlive = await redis.exists(heartbeatKey);
+        if (isAlive) {
+            activePartners.push({ partnerId, distance });
+        } else {
+            await redis.zrem(DELIVERY_PARTNER_GEO_KEY, String(partnerId)).catch(() => {});
+            console.log(`[GEO-EVICT] Evicted offline delivery partner ${partnerId} from ${DELIVERY_PARTNER_GEO_KEY}`);
+        }
+    }
+
+    return activePartners;
 }
 
 /**
@@ -77,7 +133,11 @@ async function verifyOtp(orderId, inputOtp, authHeader) {
 }
 
 module.exports = {
+    DELIVERY_PARTNER_GEO_KEY,
+    DELIVERY_PARTNER_HEARTBEAT_PREFIX,
+    DELIVERY_PARTNER_TTL_SECONDS,
     updateDeliveryPartnerLocation,
+    removeDeliveryPartnerLocation,
     findNearbyDeliveryPartners,
     generateOtp,
     verifyOtp
