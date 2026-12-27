@@ -3,7 +3,7 @@ services:
     name: plumbcommerce-backend
     runtime: docker
     rootDir: backend
-    plan: free
+    plan: starter
     autoDeploy: false
     healthCheckPath: /actuator/health
     envVars:
@@ -13,14 +13,10 @@ services:
         value: true
       - key: APP_SCHEDULING_CORE_ENABLED
         value: true
-      # Seeding is disabled on production Render deployment to preserve data integrity
-      # and satisfy SeedProperties / DatabaseIsolationRuntimeGuard.
       - key: APP_DEMO_SEED_ENABLED
         value: false
       - key: APP_SEED_STAGING_ADMIN_ENABLED
         value: false
-      - key: APP_SEED_DEMO_PASSWORD
-        sync: false
       - key: PORT
         value: 10000
       - key: DATABASE_URL
@@ -31,6 +27,42 @@ services:
         sync: false
       - key: JWT_SECRET
         sync: false
+      - key: OTP_HASH_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: SMS_PROVIDER
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      - key: APP_PAYMENT_PROVIDER
+        sync: false
+      - key: APP_PAYMENT_PAID_TRANSACTIONS_ENABLED
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: APP_PHOTOS_PROVIDER
+        sync: false
+      - key: APP_PHOTOS_FAIL_IF_MISSING_PROVIDER
+        value: true
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: EXPO_ACCESS_TOKEN
+        sync: false
       - key: REDIS_HOST
         sync: false
       - key: REDIS_PORT
@@ -38,13 +70,7 @@ services:
       - key: REDIS_PASSWORD
         sync: false
       - key: REDIS_SSL
-        value: false
-      - key: CORS_ALLOWED_ORIGINS
-        sync: false
-      - key: OTP_HASH_SECRET
-        sync: false
-      - key: SMS_PROVIDER
-        value: mock
+        value: true
       - key: MONGO_URI
         sync: false
       - key: KAFKA_BOOTSTRAP_SERVERS
@@ -58,3 +84,37 @@ services:
       - key: KAFKA_SASL_MECHANISM
         sync: false
 
+  - type: web
+    name: fixkart-edge-service
+    runtime: docker
+    rootDir: edge-service
+    plan: starter
+    autoDeploy: false
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MOCK_EDGE
+        value: false
+      - key: PORT
+        value: 3000
+      - key: BACKEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: REDIS_HOST
+        sync: false
+      - key: REDIS_PORT
+        value: 6379
+      - key: REDIS_PASSWORD
+        sync: false
+      - key: REDIS_USE_TLS
+        value: true
+      - key: REDIS_ADAPTER_ENABLED
+        value: true
+      - key: KAFKA_BROKER
+        sync: false
+      - key: EXPO_ACCESS_TOKEN
+        sync: false
