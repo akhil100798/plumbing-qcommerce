@@ -51,7 +51,7 @@ class DataSourceConfigTest {
 
         HikariDataSource ds = config.dataSource();
 
-        assertThat(ds.getJdbcUrl()).isEqualTo("jdbc:postgresql://dpg-c12345.oregon-postgres.render.com:5432/render_db");
+        assertThat(ds.getJdbcUrl()).isEqualTo("jdbc:postgresql://dpg-c12345.oregon-postgres.render.com:5432/render_db?sslmode=require");
         assertThat(ds.getUsername()).isEqualTo("render_user");
         assertThat(ds.getPassword()).isEqualTo("super_secret");
     }

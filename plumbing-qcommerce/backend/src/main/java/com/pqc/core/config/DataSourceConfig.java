@@ -61,19 +61,16 @@ public class DataSourceConfig {
                     int port = uri.getPort() > 0 ? uri.getPort() : 5432;
                     String path = uri.getPath();
                     String query = uri.getRawQuery();
-                    boolean expandedInternalRenderHost = false;
                     if (host != null && !host.isBlank()) {
                         if (!host.contains(".") && host.startsWith("dpg-")) {
                             host = host + ".oregon-postgres.render.com";
-                            expandedInternalRenderHost = true;
                         }
                         String effectiveQuery = query;
-                        boolean isExternalCloudHost = !expandedInternalRenderHost
-                                && (host.endsWith(".render.com")
+                        boolean isCloudPostgresHost = host.endsWith(".render.com")
                                 || host.endsWith(".neon.tech")
                                 || host.endsWith(".supabase.co")
-                                || host.endsWith(".supabase.com"));
-                        if (isExternalCloudHost && (effectiveQuery == null || !effectiveQuery.contains("sslmode="))) {
+                                || host.endsWith(".supabase.com");
+                        if (isCloudPostgresHost && (effectiveQuery == null || !effectiveQuery.contains("sslmode="))) {
                             effectiveQuery = (effectiveQuery == null || effectiveQuery.isBlank())
                                     ? "sslmode=require"
                                     : effectiveQuery + "&sslmode=require";
