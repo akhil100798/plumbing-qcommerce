@@ -29,6 +29,19 @@ import { CartRepository } from '../services/cart/cartRepository';
 
 type Props = StackScreenProps<AppStackParamList, 'PlumberTracking'>;
 
+const ACTIVE_ASSIGNED_STATUSES = new Set([
+  'ACCEPTED',
+  'IN_PROGRESS',
+  'COMBINED_ORDER',
+  'MATERIALS_REQUIRED',
+  'WAITING_FOR_STORE',
+  'READY_FOR_PRODUCT_PICKUP',
+  'PLUMBER_COLLECTING_PRODUCTS',
+  'PRODUCTS_COLLECTED',
+  'RETURNING_TO_CUSTOMER',
+  'WORK_RESUMED',
+]);
+
 interface MaterialPaymentRequest {
   productOrderId: number;
   serviceOrderId: number;
@@ -37,8 +50,22 @@ interface MaterialPaymentRequest {
 }
 
 export function PlumberTrackingScreen({ route, navigation }: Props) {
-  const { orderId, plumberName } = route.params;
+  const {
+    orderId, plumberName, plumberPhone, estimatedArrivalAt, status,
+    customerLatitude, customerLongitude, plumberLatitude, plumberLongitude,
+    createdAt, assignedAt,
+  } = route.params;
   const devMode = canUseDevMockFallbacks();
+  const [currentOrderStatus, setCurrentOrderStatus] = useState(status);
+  const isAssigned = Boolean(plumberName) && currentOrderStatus != null && ACTIVE_ASSIGNED_STATUSES.has(currentOrderStatus);
+  const displayPlumberName = plumberName ?? 'Plumber unavailable';
+  const trackingStatusText = isAssigned
+    ? 'On the way to your location'
+    : currentOrderStatus === 'CANCELLED'
+      ? 'Booking cancelled'
+      : currentOrderStatus === 'CUSTOMER_CONFIRMED' || currentOrderStatus === 'COMPLETED' || currentOrderStatus === 'PAID'
+        ? 'Service completed'
+        : 'Waiting for a plumber';
 
   const [materialRequest, setMaterialRequest] = useState<MaterialPaymentRequest | null>(null);
   const [isApproving, setIsApproving] = useState(false);
@@ -70,7 +97,7 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
           setMaterialRequest(null);
         }
       } catch (err) {
-        // silently fail â€” show nothing if network unavailable
+        // Silently retain prior state during transient polling failure.
       }
     };
 
@@ -82,6 +109,22 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
     };
   }, [orderId, plumberName, devMode]);
 
+  useEffect(() => {
+    if (!Number.isSafeInteger(orderId) || orderId <= 0) return;
+    let cancelled = false;
+    const refreshOrder = async () => {
+      try {
+        const order = await OrderRepository.getServiceOrderById(orderId);
+        if (!cancelled) setCurrentOrderStatus(order.status);
+      } catch {
+        // Retain the last confirmed server state during a transient failure.
+      }
+    };
+    void refreshOrder();
+    const interval = setInterval(refreshOrder, 10000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [orderId]);
+
   const handleApproveMaterial = async () => {
     if (!materialRequest) return;
     setIsApproving(true);
@@ -90,14 +133,7 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
       setMaterialRequest(null);
       Alert.alert(
         'Approved!',
-        'Payment confirmed. Materials will be dispatched to your site shortly.',
-        [
-          {
-            text: 'OK',
-            onPress: () =>
-              navigation.replace('ServiceCompletion', { plumberName }),
-          },
-        ]
+        'Payment confirmed. Materials will be dispatched to your site shortly.'
       );
     } catch (err: any) {
       Alert.alert('Payment Failed', err?.message || 'Could not confirm payment. Please try again.');
@@ -106,8 +142,34 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
     }
   };
 
+  const handleDeclineMaterial = async () => {
+    if (!materialRequest) return;
+    try {
+      await CartRepository.releaseReservation(materialRequest.productOrderId);
+      setMaterialRequest(null);
+      Alert.alert('Declined', 'Material request declined.');
+    } catch (err: any) {
+      Alert.alert('Decline failed', err?.message || 'Could not decline material request on backend.');
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+      navigation.navigate('Main');
+      return;
+    }
+    try {
+      await OrderRepository.cancelServiceOrder(orderId);
+      setCurrentOrderStatus('CANCELLED');
+      Alert.alert('Booking Cancelled', 'Your service booking has been cancelled.');
+      navigation.navigate('Main');
+    } catch (err: any) {
+      Alert.alert('Cancel failed', err?.message || 'Could not cancel this booking on backend.');
+    }
+  };
+
   const steps = [
-    'Booking Confirmed (09:30 AM)',
+    'Booking Confirmed',
     'Plumber on the Way (Live assignment)',
     'Arrived & Work in Progress',
   ];
@@ -123,18 +185,20 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.mapPanel}>
-          <MapView
-            style={styles.map}
-            initialRegion={{ latitude: 17.4485, longitude: 78.3741, latitudeDelta: 0.015, longitudeDelta: 0.015 }}
-            scrollEnabled={false}
-            zoomEnabled={false}
-          >
-            <Marker coordinate={{ latitude: 17.4485, longitude: 78.3741 }} title="Your Location" />
-            <Marker coordinate={{ latitude: 17.452, longitude: 78.38 }} title={plumberName}>
-              <PulsingLocationMarker color={colors.warning} size={14} />
-            </Marker>
-            <Polyline coordinates={[{ latitude: 17.4485, longitude: 78.3741 }, { latitude: 17.452, longitude: 78.38 }]} strokeColor={colors.primary} strokeWidth={4} />
-          </MapView>
+          {customerLatitude != null && customerLongitude != null && plumberLatitude != null && plumberLongitude != null ? (
+            <MapView
+              style={styles.map}
+              initialRegion={{ latitude: customerLatitude, longitude: customerLongitude, latitudeDelta: 0.015, longitudeDelta: 0.015 }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+            >
+              <Marker coordinate={{ latitude: customerLatitude, longitude: customerLongitude }} title="Your Location" />
+              <Marker coordinate={{ latitude: plumberLatitude, longitude: plumberLongitude }} title={displayPlumberName}>
+                <PulsingLocationMarker color={colors.warning} size={14} />
+              </Marker>
+              <Polyline coordinates={[{ latitude: customerLatitude, longitude: customerLongitude }, { latitude: plumberLatitude, longitude: plumberLongitude }]} strokeColor={colors.primary} strokeWidth={4} />
+            </MapView>
+          ) : <Text style={styles.mapUnavailable}>Map coordinates unavailable</Text>}
         </View>
 
         {/* Material Approval Card â€” shown when plumber requests parts */}
@@ -152,7 +216,7 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
             <View style={styles.approvalActions}>
               <TouchableOpacity
                 style={styles.declineBtn}
-                onPress={() => setMaterialRequest(null)}
+                onPress={handleDeclineMaterial}
               >
                 <Text style={styles.declineBtnText}>Decline</Text>
               </TouchableOpacity>
@@ -172,31 +236,71 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
         )}
 
         <View style={styles.cardContainer}>
-          <LiveTrackingCard
-            eta="6 mins"
-            statusText="On the way to your location"
-            name={plumberName}
-            role="FixKart Expert Plumber"
-            onCallPress={() => Linking.openURL('tel:+919876543210').catch(() => Alert.alert('Call failed'))}
-            onChatPress={() => navigation.navigate('Chat', { name: plumberName, role: 'Plumber' })}
+           <LiveTrackingCard
+             eta={estimatedArrivalAt || 'ETA unavailable'}
+             statusText={trackingStatusText}
+           name={displayPlumberName}
+          role="FixKart Expert Plumber"
+          callDisabled={!plumberPhone}
+          onCallPress={() => {
+            if (!plumberPhone) return;
+            Linking.openURL(`tel:${plumberPhone}`).catch(() => Alert.alert('Call failed'));
+          }}
+           onChatPress={() => navigation.navigate('Chat', { name: displayPlumberName, role: 'Plumber' })}
           />
         </View>
 
         <View style={styles.statusSection}>
           <Text style={styles.sectionTitle}>Service Progress</Text>
-          <TrackingStatusStepper steps={steps} currentStep={1} />
+           <TrackingStatusStepper steps={steps} currentStep={isAssigned ? 1 : 0} />
+           {currentOrderStatus === 'IN_PROGRESS' || currentOrderStatus === 'COMBINED_ORDER' ? (
+             <PrimaryButton title="View diagnosis & labor quote" onPress={() => navigation.navigate('ServiceDiagnosis', { orderId, plumberName })} />
+           ) : null}
+           {currentOrderStatus === 'COMPLETED' ? (
+             <View style={styles.completedBanner}>
+               <Text style={styles.completedBannerTitle}>Repair Complete!</Text>
+               <Text style={styles.completedBannerSub}>
+                 Your plumber marked the repair complete. Please confirm the service and rate your plumber.
+               </Text>
+               <PrimaryButton
+                 title="Confirm & Rate Service"
+                 onPress={() =>
+                   navigation.navigate('ServiceCompletion', {
+                     orderId,
+                     plumberName: displayPlumberName,
+                   })
+                 }
+                 style={styles.reviewBtn}
+               />
+             </View>
+           ) : null}
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
+        {currentOrderStatus === 'COMPLETED' ? (
+          <PrimaryButton
+            title="Review & Complete Service"
+            onPress={() =>
+              navigation.navigate('ServiceCompletion', {
+                orderId,
+                plumberName: displayPlumberName,
+              })
+            }
+            style={styles.simulateBtn}
+          />
+        ) : null}
         {devMode && (
           <SecondaryButton
             title="Simulate Material Request (Dev Only)"
-            onPress={() => navigation.navigate('MaterialApproval', { serviceOrderId: orderId, plumberName })}
+            onPress={() => navigation.navigate('MaterialApproval', { serviceOrderId: orderId, plumberName: displayPlumberName })}
             style={styles.simulateBtn}
           />
         )}
-        <SecondaryButton title="Cancel Booking" onPress={() => navigation.navigate('Main')} textColor={colors.error} outlineColor={colors.error} style={styles.cancelBtn} />
+        {currentOrderStatus !== 'COMPLETED' && currentOrderStatus !== 'PAID' && currentOrderStatus !== 'CANCELLED' ? (
+          <SecondaryButton title="Cancel Booking" onPress={handleCancelOrder} textColor={colors.error} outlineColor={colors.error} style={styles.cancelBtn} />
+        ) : null}
+        <SecondaryButton title="Return to Home" onPress={() => navigation.navigate('Main')} textColor={colors.textSecondary} outlineColor={colors.border} style={styles.cancelBtn} />
       </View>
     </SafeAreaView>
   );
@@ -210,6 +314,7 @@ const styles = StyleSheet.create({
   scrollContent: { padding: spacing.layout, paddingBottom: spacing.huge },
   map: { ...StyleSheet.absoluteFillObject },
   mapPanel: { height: 250, borderRadius: borderRadius.md, backgroundColor: '#DBEAFE', marginBottom: spacing.lg, justifyContent: 'center', overflow: 'hidden' },
+  mapUnavailable: { textAlign: 'center', color: colors.textSecondary, fontSize: typography.fontSize.sm },
   cardContainer: { marginBottom: spacing.lg },
   statusSection: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, borderRadius: borderRadius.md, padding: spacing.md },
   sectionTitle: { fontSize: typography.fontSize.md, fontWeight: typography.fontWeight.bold, color: colors.textPrimary, marginBottom: spacing.md },
@@ -236,4 +341,28 @@ const styles = StyleSheet.create({
   declineBtnText: { fontSize: typography.fontSize.sm, color: colors.textSecondary, fontWeight: typography.fontWeight.medium },
   approveBtn: { flex: 2, backgroundColor: colors.primary, borderRadius: borderRadius.sm, paddingVertical: spacing.sm, alignItems: 'center' },
   approveBtnText: { fontSize: typography.fontSize.sm, color: '#FFFFFF', fontWeight: typography.fontWeight.bold },
+  completedBanner: {
+    backgroundColor: colors.successLight,
+    borderWidth: 1.5,
+    borderColor: colors.success,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    alignItems: 'center',
+  },
+  completedBannerTitle: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.success,
+    marginBottom: spacing.xs,
+  },
+  completedBannerSub: {
+    fontSize: typography.fontSize.sm,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.md,
+  },
+  reviewBtn: {
+    width: '100%',
+  },
 });

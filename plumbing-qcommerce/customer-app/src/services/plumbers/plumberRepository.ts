@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { apiClient } from '../apiClient';
 import {
   createUnavailableFeatureError,
@@ -26,7 +25,7 @@ export const PlumberRepository = {
       throw createUnavailableFeatureError(EDGE_UNAVAILABLE_MESSAGE);
     }
 
-    const response = await axios.post(`${edgeServerUrl}/api/v1/edge/requests/nearby`, data);
+    const response = await apiClient.post(`${edgeServerUrl}/api/v1/edge/requests/nearby`, data);
     return response.data;
   },
 };

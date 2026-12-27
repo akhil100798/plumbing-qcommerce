@@ -63,7 +63,17 @@ export default function RolesPage() {
 
   async function selectRole(role: PlatformRole) {
     setSelectedRole(role);
-    setSelectedRolePermissions(await getRolePermissions(role));
+    setError("");
+    try {
+      setSelectedRolePermissions(await getRolePermissions(role));
+    } catch (loadError) {
+      if (loadError instanceof ApiError && (loadError.status === 401 || loadError.status === 403)) {
+        clearStoredToken();
+        router.replace("/");
+        return;
+      }
+      setError(loadError instanceof Error ? loadError.message : "Failed to load role permissions");
+    }
   }
 
   const selectedPermissions = useMemo(() => selectedRolePermissions?.permissions ?? [], [selectedRolePermissions]);
