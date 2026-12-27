@@ -13,11 +13,11 @@ const PROTECTED_PREFIXES = [
 ];
 
 /**
- * Server-side middleware applying strict security headers across all admin routes
+ * Server-side Next.js 16 proxy applying strict security headers across all admin routes
  * and enforcing session-cookie gating when `fixkart_admin_session` cookie mode is active.
  * Note: Client-side PortalGate remains active while sessionStorage token auth is phased out.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const response = NextResponse.next();
 
