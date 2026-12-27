@@ -16,10 +16,7 @@ type Props = StackScreenProps<AppStackParamList, 'BeforePhotos'>;
 
 export function BeforePhotosScreen({ route, navigation }: Props) {
   const { jobId = 'JOB-1024' } = (route as any)?.params || {};
-  const [photos, setPhotos] = useState<string[]>([
-    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&q=80&w=400',
-    'https://images.unsplash.com/photo-1507089947368-19c1da9775ae?auto=format&fit=crop&q=80&w=400',
-  ]);
+  const [photos, setPhotos] = useState<string[]>([]);
 
   const handleAddPhoto = async () => {
     try {

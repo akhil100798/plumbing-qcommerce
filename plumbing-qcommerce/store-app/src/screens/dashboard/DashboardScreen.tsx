@@ -61,7 +61,7 @@ export const DashboardScreen = () => {
             readyCount,
             deliveredCount,
           },
-          lowStockCount: lowStock.length || 1,
+          lowStockCount: lowStock.length,
         })
       );
     } catch (e: any) {
@@ -127,10 +127,7 @@ export const DashboardScreen = () => {
     }
   };
 
-  const formattedRevenue =
-    todayRevenue > 0
-      ? `₹${todayRevenue.toLocaleString('en-IN')}`
-      : '₹24,680';
+  const formattedRevenue = `₹${(todayRevenue || 0).toLocaleString('en-IN')}`;
 
   const currentDateFormatted = new Intl.DateTimeFormat('en-IN', {
     day: 'numeric',
@@ -138,7 +135,7 @@ export const DashboardScreen = () => {
     year: 'numeric',
   }).format(new Date());
 
-  const toPickupCount = orderSummary.readyCount || 3;
+  const toPickupCount = orderSummary.readyCount || 0;
 
   return (
     <ScreenWrapper safeAreaStyle={{ backgroundColor: colors.surface }}>
@@ -149,7 +146,7 @@ export const DashboardScreen = () => {
         <View style={styles.greetingCol}>
           <Text style={styles.greetingText}>Good Morning,</Text>
           <Text style={styles.storeNameText} numberOfLines={1}>
-            {user?.fullName || user?.email || 'Sharma Hardware Store'}
+            {user?.fullName || user?.email || 'Store Partner'}
           </Text>
         </View>
 
@@ -183,7 +180,7 @@ export const DashboardScreen = () => {
               <View style={[styles.metricIconBox, { backgroundColor: '#FFF5E9' }]}>
                 <StoreIcon name="order" size={16} color="#FF9F1C" />
               </View>
-              <Text style={styles.metricValue}>{orderSummary.newCount || 48}</Text>
+              <Text style={styles.metricValue}>{orderSummary.newCount || 0}</Text>
             </View>
             <Text style={styles.metricLabel}>New Orders</Text>
           </View>
@@ -194,7 +191,7 @@ export const DashboardScreen = () => {
               <View style={[styles.metricIconBox, { backgroundColor: '#EBF2FF' }]}>
                 <StoreIcon name="packing" size={16} color={colors.primary} />
               </View>
-              <Text style={styles.metricValue}>{orderSummary.packingCount + orderSummary.readyCount || 32}</Text>
+              <Text style={styles.metricValue}>{(orderSummary.packingCount || 0) + (orderSummary.readyCount || 0)}</Text>
             </View>
             <Text style={styles.metricLabel}>Packed</Text>
           </View>
@@ -266,7 +263,7 @@ export const DashboardScreen = () => {
               <StoreIcon name="order" size={18} color={colors.textSecondary} />
             </View>
             <Text style={styles.statusBoxLabel}>New</Text>
-            <Text style={styles.statusBoxCount}>{orderSummary.newCount || 48}</Text>
+            <Text style={styles.statusBoxCount}>{orderSummary.newCount || 0}</Text>
           </TouchableOpacity>
 
           {/* Processing */}
@@ -279,7 +276,7 @@ export const DashboardScreen = () => {
             </View>
             <Text style={styles.statusBoxLabel}>Processing</Text>
             <Text style={[styles.statusBoxCount, { color: '#FF9F1C' }]}>
-              {orderSummary.packingCount || 12}
+              {orderSummary.packingCount || 0}
             </Text>
           </TouchableOpacity>
 
@@ -293,7 +290,7 @@ export const DashboardScreen = () => {
             </View>
             <Text style={styles.statusBoxLabel}>Ready</Text>
             <Text style={[styles.statusBoxCount, { color: colors.primary }]}>
-              {orderSummary.readyCount || 32}
+              {orderSummary.readyCount || 0}
             </Text>
           </TouchableOpacity>
 
@@ -307,7 +304,7 @@ export const DashboardScreen = () => {
             </View>
             <Text style={styles.statusBoxLabel}>Completed</Text>
             <Text style={[styles.statusBoxCount, { color: '#1EA34A' }]}>
-              {orderSummary.deliveredCount || 156}
+              {orderSummary.deliveredCount || 0}
             </Text>
           </TouchableOpacity>
         </View>
@@ -329,20 +326,20 @@ export const DashboardScreen = () => {
             <View style={styles.matBadgeRow}>
               <StoreIcon name="wrench" size={16} color={colors.primary} />
               <Text style={styles.matCardOrderNum}>
-                Request #{activeMatReq?.id || '84'}
+                {activeMatReq?.id ? `Request #${activeMatReq.id}` : 'No active request'}
               </Text>
             </View>
             <View style={styles.matStatusTagBadge}>
               <Text style={styles.matStatusTagText}>
-                {activeMatReq?.rawStatus || activeMatReq?.status || 'PENDING'}
+                {activeMatReq?.rawStatus || activeMatReq?.status || 'IDLE'}
               </Text>
             </View>
           </View>
 
           <Text style={styles.matCardInfo}>
             {activeMatReq
-              ? `Plumber: ${activeMatReq.plumberName} · Total: ₹${activeMatReq.totalAmount} (${activeMatReq.items?.length || 3} items)`
-              : 'Direct counter pickup requisition from assigned plumber'}
+              ? `Plumber: ${activeMatReq.plumberName} · Total: ₹${activeMatReq.totalAmount} (${activeMatReq.items?.length || 0} items)`
+              : 'No pending plumber material requests right now.'}
           </Text>
 
           {/* 3 Direct Actions for Plumber Pickup Lifecycle */}

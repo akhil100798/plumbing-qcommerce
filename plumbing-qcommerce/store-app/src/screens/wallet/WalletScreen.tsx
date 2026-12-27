@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
-  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { AppStackParamList } from '../../types/navigation';
 import { StoreIcon } from '../../components/common/StoreIcon';
 import { colors, borderRadius, spacing, typography } from '../../theme';
+import { walletService } from '../../services/wallet/walletService';
 
 interface Transaction {
   id: string;
@@ -23,60 +24,45 @@ interface Transaction {
   date: string;
 }
 
-const transactions: Transaction[] = [
-  {
-    id: '1',
-    title: 'Order Payment',
-    ref: '#FK123456',
-    amount: '+ ₹1,245',
-    positive: true,
-    date: '21 Mar 2025',
-  },
-  {
-    id: '2',
-    title: 'Product Return',
-    ref: '#RTN789234',
-    amount: '- ₹1,000',
-    positive: false,
-    date: '19 Mar 2025',
-  },
-  {
-    id: '3',
-    title: 'Order Payment',
-    ref: '#FK123455',
-    amount: '+ ₹2,860',
-    positive: true,
-    date: '18 Mar 2025',
-  },
-  {
-    id: '4',
-    title: 'Bank Settlement',
-    ref: '#PAY890123',
-    amount: '- ₹15,000',
-    positive: false,
-    date: '15 Mar 2025',
-  },
-  {
-    id: '5',
-    title: 'Order Payment',
-    ref: '#FK123450',
-    amount: '+ ₹4,310',
-    positive: true,
-    date: '14 Mar 2025',
-  },
-];
-
 export function WalletScreen() {
   const navigation = useNavigation<NavigationProp<AppStackParamList>>();
   const [activeTab, setActiveTab] = useState<'thisMonth' | 'lastMonth'>('thisMonth');
+  const [balance, setBalance] = useState<number>(0);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleWithdraw = () => {
-    Alert.alert(
-      'Payout Request',
-      'Daily automatic payouts are active. Scheduled settlement of ₹16,560.75 will be processed to HDFC Bank (A/C ending **4821) at 11:59 PM today.',
-      [{ text: 'OK' }]
-    );
+  const loadWallet = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [bal, txns] = await Promise.all([
+        walletService.getBalance(),
+        walletService.getTransactions(),
+      ]);
+      setBalance(Number(bal ?? 0));
+      setTransactions(
+        (txns || []).map((txn: any, idx: number) => ({
+          id: String(txn.id ?? idx),
+          title: txn.description || txn.type || 'Settlement',
+          ref: txn.referenceId ? `#${txn.referenceId}` : `TXN-${txn.id ?? idx}`,
+          amount: `${txn.type === 'DEBIT' ? '-' : '+'} ₹${Number(txn.amount ?? 0).toLocaleString('en-IN')}`,
+          positive: txn.type !== 'DEBIT',
+          date: txn.createdAt ? new Date(txn.createdAt).toLocaleDateString('en-IN') : '',
+        }))
+      );
+    } catch (err: any) {
+      setBalance(0);
+      setTransactions([]);
+      setError(err?.message || 'Store payouts and wallet ledger are not yet available from the backend.');
+    } finally {
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    loadWallet();
+  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -110,11 +96,13 @@ export function WalletScreen() {
           <View style={styles.balanceHeader}>
             <View>
               <Text style={styles.balanceLabel}>Wallet Balance</Text>
-              <Text style={styles.balanceValue}>₹16,560.75</Text>
-              <Text style={styles.balanceSubtitle}>Available for Bank Payout</Text>
+              <Text style={styles.balanceValue}>₹{balance.toLocaleString('en-IN')}</Text>
+              <Text style={styles.balanceSubtitle}>
+                {error ? 'Live wallet API unavailable' : 'Available for settlement'}
+              </Text>
             </View>
-            <TouchableOpacity style={styles.withdrawBtn} onPress={handleWithdraw} activeOpacity={0.85}>
-              <Text style={styles.withdrawBtnText}>Withdraw</Text>
+            <TouchableOpacity style={[styles.withdrawBtn, { opacity: 0.6 }]} disabled activeOpacity={1}>
+              <Text style={styles.withdrawBtnText}>Payouts Pending</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -157,9 +145,7 @@ export function WalletScreen() {
               <StoreIcon name="rupee" size={16} color="#059669" />
             </View>
             <Text style={styles.summaryLabel}>Total Credits</Text>
-            <Text style={styles.summaryValue}>
-              {activeTab === 'thisMonth' ? '₹3,48,680' : '₹2,94,150'}
-            </Text>
+            <Text style={styles.summaryValue}>₹0</Text>
           </View>
 
           <View style={styles.summaryCard}>
@@ -167,32 +153,38 @@ export function WalletScreen() {
               <StoreIcon name="payout" size={16} color={colors.error} />
             </View>
             <Text style={styles.summaryLabel}>Total Debits</Text>
-            <Text style={styles.summaryValue}>
-              {activeTab === 'thisMonth' ? '₹2,30,119' : '₹2,80,000'}
-            </Text>
+            <Text style={styles.summaryValue}>₹0</Text>
           </View>
         </View>
 
-        {/* Staging Bank Info Banner */}
+        {/* Honest Settlement Status Banner */}
         <View style={styles.bankBanner}>
           <StoreIcon name="store" size={18} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <Text style={styles.bankBannerTitle}>Settlement Bank Account</Text>
-            <Text style={styles.bankBannerText}>HDFC Bank · A/C **4821 (IFSC: HDFC0001248)</Text>
+            <Text style={styles.bankBannerText}>
+              {error ? error : 'No bank settlement account linked yet.'}
+            </Text>
           </View>
-          <StoreIcon name="verified" size={16} color="#059669" />
         </View>
 
         {/* Recent Transactions Section */}
         <View style={styles.transactionsSection}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>Recent Transactions</Text>
-            <TouchableOpacity onPress={() => Alert.alert('All Transactions', 'Full ledger loaded.')}>
-              <Text style={styles.viewAllText}>View All</Text>
+            <TouchableOpacity onPress={loadWallet}>
+              <Text style={styles.viewAllText}>Refresh</Text>
             </TouchableOpacity>
           </View>
 
-          <View style={styles.transactionList}>
+          {loading ? (
+            <ActivityIndicator color={colors.primary} style={{ marginVertical: 20 }} />
+          ) : transactions.length === 0 ? (
+            <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingVertical: 16 }}>
+              No settlement transactions recorded yet.
+            </Text>
+          ) : (
+            <View style={styles.transactionList}>
             {transactions.map((txn, idx) => (
               <View
                 key={txn.id}
@@ -232,7 +224,8 @@ export function WalletScreen() {
                 </View>
               </View>
             ))}
-          </View>
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -49,7 +49,7 @@ export function OtpScreen({ route, navigation }: Props) {
     } catch (err: any) {
       setLoading(false);
       dispatch(authFailure(err.message || 'OTP verification failed'));
-      Alert.alert('Verification Failed', err.message || 'The OTP entered is incorrect. Try 123456.');
+      Alert.alert('Verification Failed', err.message || 'The OTP entered is incorrect. Please check and try again.');
     }
   };
 

@@ -144,12 +144,7 @@ export const inventoryService = {
   },
 
   getLowStock: async (): Promise<Product[]> => {
-    try {
-      const inventory = await inventoryService.getInventory();
-      return inventory.products.filter((product) => product.stock <= 5);
-    } catch (e) {
-      console.warn('Inventory low-stock lookup failed:', e);
-      return localProducts.filter((product) => product.stock <= 5);
-    }
+    const inventory = await inventoryService.getInventory();
+    return inventory.products.filter((product) => product.stock <= 5);
   }
 };

@@ -199,12 +199,23 @@ export function MaterialRequestsScreen() {
                         {badge.label}
                       </Text>
                     </View>
-                    <Text style={styles.requestDate}>
-                      {new Date(item.createdAt).toLocaleDateString('en-IN', {
-                        day: '2-digit',
-                        month: 'short',
-                      })}
-                    </Text>
+                    {item.status === 'PENDING' ? (() => {
+                      const elapsedMin = Math.max(0, Math.floor((Date.now() - new Date(item.createdAt).getTime()) / 60000));
+                      const remainingMin = Math.max(0, 15 - elapsedMin);
+                      const urgent = remainingMin <= 5;
+                      return (
+                        <Text style={{ fontSize: 10, fontWeight: '700', color: urgent ? colors.error : '#D97706' }}>
+                          {remainingMin > 0 ? `SLA ${remainingMin}m left` : 'SLA breached'}
+                        </Text>
+                      );
+                    })() : (
+                      <Text style={styles.requestDate}>
+                        {new Date(item.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                        })}
+                      </Text>
+                    )}
                   </View>
                 </View>
 

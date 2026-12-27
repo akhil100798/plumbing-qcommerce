@@ -15,10 +15,7 @@ type Props = StackScreenProps<AppStackParamList, 'AfterPhotos'>;
 
 export function AfterPhotosScreen({ route, navigation }: Props) {
   const { jobId = 'JOB-1024' } = (route as any)?.params || {};
-  const [photos, setPhotos] = useState<string[]>([
-    'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&q=80&w=400',
-    'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&q=80&w=400',
-  ]);
+  const [photos, setPhotos] = useState<string[]>([]);
 
   const handleAddPhoto = async () => {
     try {
@@ -96,7 +93,7 @@ export function AfterPhotosScreen({ route, navigation }: Props) {
         </View>
 
         {!canProceed && (
-          <Text style={styles.hint}>Add at least ${MIN_PHOTOS} photos to continue.</Text>
+          <Text style={styles.hint}>Add at least {MIN_PHOTOS} photos to continue.</Text>
         )}
 
         <View style={styles.spacer} />

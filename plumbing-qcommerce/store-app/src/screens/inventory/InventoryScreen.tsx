@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,14 +8,18 @@ import {
   SafeAreaView,
   StatusBar,
   TextInput,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { AppStackParamList } from '../../types/navigation';
 import { StoreIcon } from '../../components/common/StoreIcon';
 import { colors, borderRadius, spacing, typography } from '../../theme';
+import { inventoryService } from '../../services/inventory/inventoryService';
 
 interface InventoryItem {
   id: string;
+  productId: number;
   name: string;
   category: string;
   qty: number;
@@ -24,63 +28,6 @@ interface InventoryItem {
   price: string;
 }
 
-const mockProducts: InventoryItem[] = [
-  {
-    id: '1',
-    name: 'PVC Elbow 1/2 Inch',
-    category: 'Plumbing fittings',
-    qty: 5,
-    status: 'Low Stock',
-    icon: 'pvc-elbow',
-    price: '₹12.00',
-  },
-  {
-    id: '2',
-    name: 'Brass Angle Valve 1/2 Inch',
-    category: 'Plumbing fittings',
-    qty: 3,
-    status: 'Low Stock',
-    icon: 'brass-valve',
-    price: '₹185.00',
-  },
-  {
-    id: '3',
-    name: 'CPVC Pipe 1/2 Inch (3m)',
-    category: 'Plumbing fittings',
-    qty: 6,
-    status: 'Low Stock',
-    icon: 'cpvc-pipe',
-    price: '₹240.00',
-  },
-  {
-    id: '4',
-    name: 'PTFE Thread Tape (10m)',
-    category: 'Plumbing fittings',
-    qty: 5,
-    status: 'Low Stock',
-    icon: 'thread-tape',
-    price: '₹25.00',
-  },
-  {
-    id: '5',
-    name: 'PVC Ball Valve 1 Inch',
-    category: 'Valves & Controls',
-    qty: 28,
-    status: 'In Stock',
-    icon: 'brass-valve',
-    price: '₹120.00',
-  },
-  {
-    id: '6',
-    name: 'CPVC Coupler 1/2 Inch',
-    category: 'Plumbing fittings',
-    qty: 45,
-    status: 'In Stock',
-    icon: 'plumbing-fitting',
-    price: '₹18.00',
-  },
-];
-
 type FilterTabKey = 'all' | 'inStock' | 'lowStock' | 'outOfStock';
 
 export function InventoryScreen() {
@@ -88,8 +35,65 @@ export function InventoryScreen() {
   const [activeTab, setActiveTab] = useState<FilterTabKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const [products, setProducts] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
-  const lowStockCount = mockProducts.filter((p) => p.status === 'Low Stock').length;
+  const loadInventory = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await inventoryService.getInventory();
+      const mapped: InventoryItem[] = (data.products || []).map((p) => {
+        const qty = Number(p.stock ?? 0);
+        const status: InventoryItem['status'] =
+          qty <= 0 ? 'Out of Stock' : qty <= 5 ? 'Low Stock' : 'In Stock';
+        return {
+          id: String(p.id),
+          productId: p.id,
+          name: p.name,
+          category: p.categoryName || 'General',
+          qty,
+          status,
+          icon: 'plumbing-fitting',
+          price: `₹${Number(p.price || 0).toFixed(2)}`,
+        };
+      });
+      setProducts(mapped);
+    } catch (err: any) {
+      setProducts([]);
+      setError(err?.message || 'Unable to load store inventory.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadInventory();
+  }, []);
+
+  const handleToggleStock = async (item: InventoryItem) => {
+    const nextQty = item.qty > 0 ? 0 : 10;
+    setTogglingId(item.productId);
+    try {
+      const updated = await inventoryService.updateStock(item.productId, nextQty);
+      const qty = Number(updated.stock ?? nextQty);
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.productId === item.productId
+            ? { ...p, qty, status: qty <= 0 ? 'Out of Stock' : qty <= 5 ? 'Low Stock' : 'In Stock' }
+            : p
+        )
+      );
+    } catch (err: any) {
+      Alert.alert('Stock Update Failed', err?.message || 'Could not update product availability.');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const lowStockCount = products.filter((p) => p.status === 'Low Stock').length;
 
   const tabs: { key: FilterTabKey; label: string; count?: number }[] = [
     { key: 'all', label: 'All' },
@@ -98,7 +102,7 @@ export function InventoryScreen() {
     { key: 'outOfStock', label: 'Out of Stock' },
   ];
 
-  const filteredProducts = mockProducts.filter((item) => {
+  const filteredProducts = products.filter((item) => {
     const matchesTab =
       activeTab === 'all'
         ? true
@@ -218,31 +222,50 @@ export function InventoryScreen() {
                 </View>
               </View>
 
-              {/* Stock Status Pill */}
-              <View
+              {/* Stock Status Pill (1-tap Out-of-Stock toggle) */}
+              <TouchableOpacity
                 style={[
                   styles.statusBadge,
-                  isLow ? styles.statusBadgeLow : styles.statusBadgeNormal,
+                  item.status === 'In Stock' ? styles.statusBadgeNormal : styles.statusBadgeLow,
                 ]}
+                onPress={() => handleToggleStock(item)}
+                disabled={togglingId === item.productId}
+                accessibilityLabel={`Toggle stock status for ${item.name}`}
               >
                 <Text
                   style={[
                     styles.statusBadgeText,
-                    isLow ? styles.statusBadgeTextLow : styles.statusBadgeTextNormal,
+                    item.status === 'In Stock' ? styles.statusBadgeTextNormal : styles.statusBadgeTextLow,
                   ]}
                 >
-                  {item.status}
+                  {togglingId === item.productId ? 'Saving...' : item.qty > 0 ? `${item.status} • OOS` : 'Out • Restock'}
                 </Text>
-              </View>
+              </TouchableOpacity>
             </TouchableOpacity>
           );
         }}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <StoreIcon name="inventory" size={40} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>No products found</Text>
-            <Text style={styles.emptySubtitle}>Try adjusting your filter or search query</Text>
-          </View>
+          loading ? (
+            <View style={styles.emptyContainer}>
+              <ActivityIndicator size="large" color={colors.primary} />
+              <Text style={styles.emptySubtitle}>Loading live inventory...</Text>
+            </View>
+          ) : error ? (
+            <View style={styles.emptyContainer}>
+              <StoreIcon name="warning" size={40} color={colors.error} />
+              <Text style={styles.emptyTitle}>Could not load inventory</Text>
+              <Text style={styles.emptySubtitle}>{error}</Text>
+              <TouchableOpacity style={[styles.tabChip, styles.tabChipActive, { marginTop: 12 }]} onPress={loadInventory}>
+                <Text style={styles.tabChipTextActive}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <StoreIcon name="inventory" size={40} color={colors.textMuted} />
+              <Text style={styles.emptyTitle}>No products found</Text>
+              <Text style={styles.emptySubtitle}>Try adjusting your filter or search query</Text>
+            </View>
+          )
         }
         ListFooterComponent={
           activeTab === 'lowStock' || activeTab === 'all' ? (

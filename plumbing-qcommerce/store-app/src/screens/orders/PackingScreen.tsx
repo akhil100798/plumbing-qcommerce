@@ -14,6 +14,7 @@ import { AppStackParamList } from '../../types/navigation';
 import { colors, borderRadius, spacing, typography, shadows } from '../../theme';
 import StoreIcon from '../../components/common/StoreIcon';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
+import { ordersService } from '../../services/orders/ordersService';
 
 interface ChecklistItem {
   key: string;
@@ -52,9 +53,14 @@ const initialChecklist: ChecklistItem[] = [
 export function PackingScreen() {
   const navigation = useNavigation<NavigationProp<AppStackParamList>>();
   const route = useRoute<RouteProp<AppStackParamList, 'Packing'>>();
-  const orderId = (route.params as any)?.orderId || '#FK123456';
+  const rawOrderId = (route.params as any)?.orderId;
+  const numericOrderId = typeof rawOrderId === 'number' ? rawOrderId : Number(String(rawOrderId || '').replace(/[^0-9]/g, ''));
+  const orderId = rawOrderId ? String(rawOrderId) : 'No order selected';
 
-  const [checklist, setChecklist] = useState<ChecklistItem[]>(initialChecklist);
+  const [checklist, setChecklist] = useState<ChecklistItem[]>(
+    initialChecklist.map((item) => ({ ...item, done: false }))
+  );
+  const [submitting, setSubmitting] = useState(false);
 
   const toggleItem = (key: string) => {
     setChecklist((prev) =>
@@ -63,10 +69,10 @@ export function PackingScreen() {
   };
 
   const completedCount = checklist.filter((i) => i.done).length;
-  const isAllComplete = completedCount === checklist.length;
+  const isAllComplete = checklist.length > 0 && completedCount === checklist.length;
   const progressPercent = Math.round((completedCount / checklist.length) * 100);
 
-  const handleMarkPacked = () => {
+  const handleMarkPacked = async () => {
     if (!isAllComplete) {
       Alert.alert(
         'Incomplete Checklist',
@@ -74,20 +80,20 @@ export function PackingScreen() {
       );
       return;
     }
+    if (!Number.isFinite(numericOrderId) || numericOrderId <= 0) {
+      Alert.alert('Invalid Order', 'A valid backend order ID is required to mark this order packed.');
+      return;
+    }
 
-    Alert.alert(
-      'Confirm Packing Complete',
-      `Mark ${orderId} as packed and ready for plumber counter pickup?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm & Notify Plumber',
-          onPress: () => {
-            navigation.navigate('ReadyForPickup' as any, { orderId });
-          },
-        },
-      ]
-    );
+    setSubmitting(true);
+    try {
+      await ordersService.markPacked(numericOrderId, 'Packing checklist completed');
+      navigation.navigate('ReadyForPickup' as any, { orderId: numericOrderId });
+    } catch (err: any) {
+      Alert.alert('Update Failed', err?.message || 'Could not mark order packed on backend.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -174,9 +180,9 @@ export function PackingScreen() {
       {/* Sticky Bottom Action */}
       <View style={styles.bottomBar}>
         <PrimaryButton
-          title={isAllComplete ? 'Mark as Packed & Ready' : `Complete ${checklist.length - completedCount} More Checks`}
+          title={submitting ? 'Updating...' : isAllComplete ? 'Mark as Packed & Ready' : `Complete ${checklist.length - completedCount} More Checks`}
           onPress={handleMarkPacked}
-          disabled={!isAllComplete}
+          disabled={!isAllComplete || submitting}
           style={styles.submitBtn}
         />
       </View>

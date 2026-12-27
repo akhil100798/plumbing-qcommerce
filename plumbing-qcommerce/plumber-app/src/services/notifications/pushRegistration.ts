@@ -1,4 +1,4 @@
-import axiosClient from '../api/axiosClient';
+import { apiClient } from '../api/axiosClient';
 
 export type PushPlatform = 'IOS' | 'ANDROID' | 'WEB';
 
@@ -41,7 +41,7 @@ export async function registerPartnerPushToken(platform: PushPlatform): Promise<
     if (!token) {
       return { registered: false, reason: 'Empty token returned' };
     }
-    await axiosClient.post('/api/v1/devices/register', {
+    await apiClient.post('/api/v1/devices/register', {
       token,
       platform,
       appType: 'PARTNER',
@@ -54,5 +54,5 @@ export async function registerPartnerPushToken(platform: PushPlatform): Promise<
 
 export async function unregisterPartnerPushToken(token: string): Promise<void> {
   if (!token) return;
-  await axiosClient.delete('/api/v1/devices/unregister', { data: { token } });
+  await apiClient.delete('/api/v1/devices/unregister', { data: { token } });
 }

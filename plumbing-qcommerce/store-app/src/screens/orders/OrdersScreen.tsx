@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
+  ActivityIndicator,
   TextInput,
 } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
@@ -30,123 +31,73 @@ interface OrderItem {
   ctaStyle?: 'solid' | 'outline' | 'green';
 }
 
-const mockOrdersData: OrderItem[] = [
-  {
-    id: '#FK123456',
-    date: 'Today, 10:30 AM',
-    status: 'New',
-    statusColor: '#D97706',
-    statusBg: '#FFF4E5',
-    customer: 'Rahul Sharma',
-    initials: 'RS',
-    location: 'Kandivali West, Mumbai',
-    amount: '₹1,245',
-    items: '5 items',
-    cta: 'Accept & Start Packing',
-    ctaStyle: 'green',
-  },
-  {
-    id: '#FK123455',
-    date: 'Today, 09:15 AM',
-    status: 'Processing',
-    statusColor: '#1D63DE',
-    statusBg: '#EAF2FE',
-    customer: 'Priya Patel',
-    initials: 'PP',
-    location: 'Borivali East, Mumbai',
-    amount: '₹2,860',
-    items: '8 items',
-    cta: 'Continue Packing',
-    ctaStyle: 'solid',
-  },
-  {
-    id: '#FK123454',
-    date: 'Today, 08:45 AM',
-    status: 'Ready for Pickup',
-    statusColor: '#16A34A',
-    statusBg: '#EAF8ED',
-    customer: 'Amit Verma (Plumber Assigned)',
-    initials: 'AV',
-    location: 'Malad West, Mumbai',
-    amount: '₹1,080',
-    items: '6 items',
-    cta: 'View Pickup Details',
-    ctaStyle: 'outline',
-  },
-  {
-    id: '#FK123450',
-    date: 'Yesterday, 04:30 PM',
-    status: 'Completed',
-    statusColor: '#16A34A',
-    statusBg: '#EAF8ED',
-    customer: 'Suresh Raina',
-    initials: 'SR',
-    location: 'Andheri East, Mumbai',
-    amount: '₹3,420',
-    items: '12 items',
-    cta: 'View Receipt',
-    ctaStyle: 'outline',
-  },
-];
-
 export function OrdersScreen() {
   const navigation = useNavigation<NavigationProp<AppStackParamList>>();
   const [activeTab, setActiveTab] = useState<'all' | 'new' | 'processing' | 'ready'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
-  const [orders, setOrders] = useState<OrderItem[]>(mockOrdersData);
+  const [orders, setOrders] = useState<OrderItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadOrders = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const liveOrders = await ordersService.getOrders();
+      const mapped: OrderItem[] = (liveOrders || []).map((o: any, idx: number) => {
+        let statusText: OrderItem['status'] = 'New';
+        let statusColor = '#D97706';
+        let statusBg = '#FFF4E5';
+        let cta = 'View Details';
+        let ctaStyle: OrderItem['ctaStyle'] = 'outline';
+
+        if (o.status === 'PACKING') {
+          statusText = 'Processing';
+          statusColor = '#1D63DE';
+          statusBg = '#EAF2FE';
+          cta = 'Continue Packing';
+          ctaStyle = 'solid';
+        } else if (o.status === 'READY_FOR_PICKUP' || o.status === 'PACKED') {
+          statusText = 'Ready for Pickup';
+          statusColor = '#16A34A';
+          statusBg = '#EAF8ED';
+          cta = 'View Pickup Details';
+          ctaStyle = 'outline';
+        } else if (o.status === 'DELIVERED' || o.status === 'COMPLETED') {
+          statusText = 'Completed';
+          statusColor = '#16A34A';
+          statusBg = '#EAF8ED';
+          cta = 'View Receipt';
+          ctaStyle = 'outline';
+        }
+
+        return {
+          id: o.orderNumber || `#FK-${o.id ?? idx}`,
+          date: o.createdAt ? new Date(o.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Unknown time',
+          status: statusText,
+          statusColor,
+          statusBg,
+          customer: o.customerName || 'Customer',
+          initials: (o.customerName || 'CU').slice(0, 2).toUpperCase(),
+          location: o.address || 'Address unavailable',
+          amount: `₹${Number(o.totalAmount || 0).toLocaleString('en-IN')}`,
+          items: `${o.items?.length || 0} items`,
+          cta,
+          ctaStyle,
+        };
+      });
+      setOrders(mapped);
+    } catch (err: any) {
+      setOrders([]);
+      setError(err?.message || 'Unable to load orders from backend.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    // Attempt live orders retrieval if backend endpoint is accessible
-    ordersService.getOrders().then((liveOrders) => {
-      if (liveOrders && liveOrders.length > 0) {
-        const mapped: OrderItem[] = liveOrders.map((o: any, idx: number) => {
-          let statusText: OrderItem['status'] = 'New';
-          let statusColor = '#D97706';
-          let statusBg = '#FFF4E5';
-          let cta = 'View Details';
-          let ctaStyle: OrderItem['ctaStyle'] = 'outline';
-
-          if (o.status === 'PACKING') {
-            statusText = 'Processing';
-            statusColor = '#1D63DE';
-            statusBg = '#EAF2FE';
-            cta = 'Continue Packing';
-            ctaStyle = 'solid';
-          } else if (o.status === 'READY_FOR_PICKUP' || o.status === 'PACKED') {
-            statusText = 'Ready for Pickup';
-            statusColor = '#16A34A';
-            statusBg = '#EAF8ED';
-            cta = 'View Pickup Details';
-            ctaStyle = 'outline';
-          } else if (o.status === 'DELIVERED' || o.status === 'COMPLETED') {
-            statusText = 'Completed';
-            statusColor = '#16A34A';
-            statusBg = '#EAF8ED';
-            cta = 'View Receipt';
-            ctaStyle = 'outline';
-          }
-
-          return {
-            id: o.orderNumber || `#FK-${o.id || 1000 + idx}`,
-            date: o.placedAt ? new Date(o.placedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today',
-            status: statusText,
-            statusColor,
-            statusBg,
-            customer: o.customerName || 'Customer Order',
-            initials: (o.customerName || 'CO').slice(0, 2).toUpperCase(),
-            location: o.customerAddress || 'Indiranagar, Bangalore',
-            amount: `₹${(o.totalAmount || 1200).toLocaleString('en-IN')}`,
-            items: `${o.items?.length || 4} items`,
-            cta,
-            ctaStyle,
-          };
-        });
-        setOrders(mapped);
-      }
-    }).catch(() => {
-      // Fallback to initial realistic data
-    });
+    loadOrders();
   }, []);
 
   const counts = {
@@ -250,11 +201,27 @@ export function OrdersScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <StoreIcon name="empty-state" size={48} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>No orders in this tab</Text>
-            <Text style={styles.emptySub}>Orders from customers and plumbers will appear here.</Text>
-          </View>
+          loading ? (
+            <View style={styles.emptyContainer}>
+              <ActivityIndicator size="large" color={colors.primary} />
+              <Text style={styles.emptySub}>Loading live orders...</Text>
+            </View>
+          ) : error ? (
+            <View style={styles.emptyContainer}>
+              <StoreIcon name="warning" size={40} color={colors.danger} />
+              <Text style={styles.emptyTitle}>Could not load orders</Text>
+              <Text style={styles.emptySub}>{error}</Text>
+              <TouchableOpacity style={[styles.ctaButton, styles.ctaSolid, { marginTop: 12, paddingHorizontal: 20 }]} onPress={loadOrders}>
+                <Text style={styles.ctaTextWhite}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <StoreIcon name="empty-state" size={48} color={colors.textMuted} />
+              <Text style={styles.emptyTitle}>No orders in this tab</Text>
+              <Text style={styles.emptySub}>Orders from customers and plumbers will appear here.</Text>
+            </View>
+          )
         }
         renderItem={({ item }) => (
           <View style={styles.orderCard}>

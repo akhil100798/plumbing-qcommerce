@@ -46,7 +46,6 @@ import SplashHero from '../assets/illustrations/customer-splash-hero.svg';
 import PlumberHero from '../assets/illustrations/plumber-service-hero.svg';
 
 const EDGE_UNAVAILABLE_MESSAGE = 'Nearby plumber live tracking is not configured in staging.';
-const CUSTOMER_ID = 'cust_999';
 
 type BookingMode = 'quick' | 'store' | 'expert';
 
@@ -223,7 +222,9 @@ export function HomeScreen({ navigation }: any) {
     setSocket(newSocket);
 
     newSocket.on('connect', () => {
-      newSocket.emit('register_customer', { customerId: CUSTOMER_ID });
+      if (currentUser?.id != null) {
+        newSocket.emit('register_customer', { customerId: currentUser.id });
+      }
     });
 
     newSocket.on('PLUMBER_ASSIGNED', (data: ActiveJob) => {
@@ -609,8 +610,8 @@ export function HomeScreen({ navigation }: any) {
               <Text style={styles.pinText}>Pro</Text>
             </View>
             <View style={styles.etaBadge}>
-              <Text style={styles.etaNumber}>9 min</Text>
-              <Text style={styles.etaLabel}>estimated arrival</Text>
+              <Text style={styles.etaNumber}>Live</Text>
+              <Text style={styles.etaLabel}>ETA updating</Text>
             </View>
           </View>
 
@@ -621,7 +622,7 @@ export function HomeScreen({ navigation }: any) {
               </View>
               <View style={styles.partnerCopy}>
                 <Text style={styles.partnerName}>Partner {activeJob.plumberId ?? 'assigned'}</Text>
-                <Text style={styles.partnerMeta}>Verified plumber - 4.8 rating - Tools ready</Text>
+                <Text style={styles.partnerMeta}>Verified service partner</Text>
               </View>
               <Text style={styles.statusPill}>En route</Text>
             </View>
@@ -632,7 +633,21 @@ export function HomeScreen({ navigation }: any) {
               <Text style={styles.timelineItemMuted}>Inspection and quote pending</Text>
             </View>
 
-            <TouchableOpacity style={styles.secondaryButton} onPress={() => dispatch(setActiveJob(null))}>
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={async () => {
+                const orderId = (activeJob as any)?.orderId ?? (activeJob as any)?.id;
+                if (orderId) {
+                  try {
+                    await OrderRepository.cancelServiceOrder(Number(orderId));
+                  } catch (err: any) {
+                    Alert.alert('Cancel failed', err?.message || 'Could not cancel request on backend.');
+                    return;
+                  }
+                }
+                dispatch(setActiveJob(null));
+              }}
+            >
               <Text style={styles.secondaryButtonText}>Cancel request</Text>
             </TouchableOpacity>
           </View>
@@ -646,7 +661,7 @@ export function HomeScreen({ navigation }: any) {
       <View style={styles.header}>
         <View style={styles.locationSelector}>
           <AppIcon icon={LocationPinIcon} size={18} color={colors.primary} />
-          <Text style={styles.locationTitle}>Hyderabad</Text>
+          <Text style={styles.locationTitle}>Select location</Text>
           <SvgNavigationChevronDown width={14} height={14} stroke={colors.textPrimary} />
         </View>
         <IconBadge count={unreadCount}>
@@ -663,7 +678,7 @@ export function HomeScreen({ navigation }: any) {
         <View style={styles.greetingSection}>
           <Text style={styles.greetingText}>Good Evening,</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={styles.profileName}>Akhil</Text>
+            <Text style={styles.profileName}>{currentUser?.fullName || 'Guest'}</Text>
             
           </View>
         </View>
@@ -694,8 +709,8 @@ export function HomeScreen({ navigation }: any) {
             style={styles.promoBanner}
           />
           <AnimatedBanner
-            title="50% OFF first task"
-            subtitle="Book trusted services today. Use code FIX50"
+            title="Need a Verified Plumber?"
+            subtitle="Transparent inspection & quote before repair work begins"
             illustration={<SplashHero width={100} height={80} />}
             ctaText="Book Now"
             onCtaPress={() => navigation.navigate('BookPlumber')}

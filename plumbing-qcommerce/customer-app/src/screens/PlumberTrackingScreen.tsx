@@ -97,7 +97,7 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
           setMaterialRequest(null);
         }
       } catch (err) {
-        // silently fail â€” show nothing if network unavailable
+        // Silently retain prior state during transient polling failure.
       }
     };
 
@@ -139,6 +139,32 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
       Alert.alert('Payment Failed', err?.message || 'Could not confirm payment. Please try again.');
     } finally {
       setIsApproving(false);
+    }
+  };
+
+  const handleDeclineMaterial = async () => {
+    if (!materialRequest) return;
+    try {
+      await CartRepository.releaseReservation(materialRequest.productOrderId);
+      setMaterialRequest(null);
+      Alert.alert('Declined', 'Material request declined.');
+    } catch (err: any) {
+      Alert.alert('Decline failed', err?.message || 'Could not decline material request on backend.');
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+      navigation.navigate('Main');
+      return;
+    }
+    try {
+      await OrderRepository.cancelServiceOrder(orderId);
+      setCurrentOrderStatus('CANCELLED');
+      Alert.alert('Booking Cancelled', 'Your service booking has been cancelled.');
+      navigation.navigate('Main');
+    } catch (err: any) {
+      Alert.alert('Cancel failed', err?.message || 'Could not cancel this booking on backend.');
     }
   };
 
@@ -190,7 +216,7 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
             <View style={styles.approvalActions}>
               <TouchableOpacity
                 style={styles.declineBtn}
-                onPress={() => setMaterialRequest(null)}
+                onPress={handleDeclineMaterial}
               >
                 <Text style={styles.declineBtnText}>Decline</Text>
               </TouchableOpacity>
@@ -271,6 +297,9 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
             style={styles.simulateBtn}
           />
         )}
+        {currentOrderStatus !== 'COMPLETED' && currentOrderStatus !== 'PAID' && currentOrderStatus !== 'CANCELLED' ? (
+          <SecondaryButton title="Cancel Booking" onPress={handleCancelOrder} textColor={colors.error} outlineColor={colors.error} style={styles.cancelBtn} />
+        ) : null}
         <SecondaryButton title="Return to Home" onPress={() => navigation.navigate('Main')} textColor={colors.textSecondary} outlineColor={colors.border} style={styles.cancelBtn} />
       </View>
     </SafeAreaView>

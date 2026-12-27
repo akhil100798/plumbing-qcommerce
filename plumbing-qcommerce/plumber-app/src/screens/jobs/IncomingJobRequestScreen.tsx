@@ -22,24 +22,43 @@ type Props = StackScreenProps<AppStackParamList, 'IncomingJobRequest'>;
 
 export function IncomingJobRequestScreen({ route, navigation }: Props) {
   const dispatch = useDispatch();
-  const { jobId = 'JOB-1024', customerId = 'CUST-001', distance = 2.4 } = route?.params || {};
-  const [seconds, setSeconds] = useState(21);
+  const params = (route?.params || {}) as any;
+  const {
+    jobId = '',
+    distance = null,
+    serviceTitle = 'Service Request',
+    address = 'Address shared upon acceptance',
+    estimatedPayout = null,
+    customerRating = null,
+    expiresAt = null,
+    countdownSeconds = 20,
+  } = params;
+
+  const computeRemaining = () => {
+    if (expiresAt) {
+      return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1000));
+    }
+    return Number(countdownSeconds) > 0 ? Number(countdownSeconds) : 20;
+  };
+
+  const [seconds, setSeconds] = useState(computeRemaining);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setSeconds((prev) => {
-        if (prev <= 1) {
+        const next = expiresAt ? computeRemaining() : prev - 1;
+        if (next <= 0) {
           clearInterval(interval);
           handleDecline();
           return 0;
         }
-        return prev - 1;
+        return next;
       });
     }, 1000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [expiresAt]);
 
   const handleDecline = async () => {
     try {
@@ -95,34 +114,34 @@ export function IncomingJobRequestScreen({ route, navigation }: Props) {
               <Text style={styles.jobIdBadge}>#{jobId.startsWith('J') ? jobId : `J2K${jobId}`}</Text>
             </View>
 
-            <Text style={styles.jobTitle}>Emergency Plumbing Service</Text>
+            <Text style={styles.jobTitle}>{serviceTitle}</Text>
 
             <View style={styles.distancePill}>
               <MapPinIcon width={14} height={14} stroke="#0755E9" fill="none" />
               <Text style={styles.distanceText}>
-                {distance != null ? `${distance} km away` : '4.3 km away'}
+                {distance != null ? `${distance} km away` : 'Distance unavailable'}
               </Text>
             </View>
 
             <View style={styles.addressRow}>
               <MapPinIcon width={14} height={14} stroke="#94A3B8" fill="none" style={{ marginTop: 2 }} />
-              <Text style={styles.addressText}>
-                22, Green Park, Indiranagar, Bengaluru, 560038
-              </Text>
+              <Text style={styles.addressText}>{address}</Text>
             </View>
           </View>
 
           {/* Pricing & Rating Section */}
           <View style={styles.pricingRatingRow}>
             <View>
-              <Text style={styles.priceValue}>₹650</Text>
+              <Text style={styles.priceValue}>
+                {estimatedPayout != null ? `₹${Number(estimatedPayout).toLocaleString('en-IN')}` : 'Quote Pending'}
+              </Text>
               <Text style={styles.priceLabel}>ESTIMATED</Text>
             </View>
 
             <View style={styles.ratingBadge}>
               <Text style={styles.ratingLabel}>Customer Rating</Text>
               <View style={styles.ratingValueRow}>
-                <Text style={styles.ratingNumber}>4.7</Text>
+                <Text style={styles.ratingNumber}>{customerRating != null ? String(customerRating) : '—'}</Text>
                 <StarIcon width={13} height={13} fill="#FBBF24" stroke="#F59E0B" />
               </View>
             </View>

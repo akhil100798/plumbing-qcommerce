@@ -13,7 +13,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { AppHeader } from '../../components/common/AppHeader';
 import { walletService } from '../../services/wallet/walletService';
-import { setWalletData, addTransaction } from '../../redux/slices/walletSlice';
+import { setWalletData } from '../../redux/slices/walletSlice';
 import { colors, spacing, typography, borderRadius, shadows } from '../../theme';
 import { AppStackParamList } from '../../types/navigation';
 import { RootState } from '../../redux/store';
@@ -22,40 +22,7 @@ import { SvgActionCheck, SvgStatusTrendUp } from '../../assets/svg';
 
 type Props = StackScreenProps<AppStackParamList, 'Wallet' | any>;
 
-const MOCK_TRANSACTIONS = [
-  {
-    id: '1',
-    type: 'CREDIT' as const,
-    amount: 650,
-    description: 'Job Payment',
-    subtext: '#JKA3215',
-    createdAt: 'Today',
-  },
-  {
-    id: '2',
-    type: 'CREDIT' as const,
-    amount: 150,
-    description: 'Incentive',
-    subtext: '',
-    createdAt: 'Yesterday',
-  },
-  {
-    id: '3',
-    type: 'DEBIT' as const,
-    amount: 210,
-    description: 'Material Advance',
-    subtext: '',
-    createdAt: 'Yesterday',
-  },
-  {
-    id: '4',
-    type: 'DEBIT' as const,
-    amount: 2000,
-    description: 'Withdrawal',
-    subtext: '',
-    createdAt: '2 days ago',
-  },
-];
+const formatCurrency = (amount: number) => `₹${Math.abs(amount).toLocaleString('en-IN')}`;
 
 function TransactionRow({ item }: { item: any }) {
   const isPositive = item.type === 'CREDIT';
@@ -88,9 +55,11 @@ function TransactionRow({ item }: { item: any }) {
 export function WalletScreen({ navigation }: Props) {
   const dispatch = useDispatch();
   const { balance, transactions } = useSelector((state: RootState) => state.wallet);
+  const [walletError, setWalletError] = React.useState<string | null>(null);
 
   useEffect(() => {
     const fetchWalletDetails = async () => {
+      setWalletError(null);
       try {
         const wallet = await walletService.getWallet();
         const txns = await walletService.getTransactions();
@@ -100,45 +69,21 @@ export function WalletScreen({ navigation }: Props) {
             transactions: txns,
           })
         );
-      } catch (err) {
-        console.error('Error fetching wallet details:', err);
+      } catch (err: any) {
+        setWalletError(err?.message || 'Wallet & payouts are not configured on the backend yet.');
       }
     };
     fetchWalletDetails();
   }, [dispatch]);
 
   const handleWithdraw = () => {
-    const activeBalance = balance || 3250;
-    if (activeBalance <= 0) {
-      Alert.alert('Insufficient Balance', 'There are no funds available in your wallet to withdraw.');
-      return;
-    }
-
     Alert.alert(
-      'Request Payout',
-      `Would you like to withdraw ₹${activeBalance.toLocaleString()} to your registered bank account?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm Withdrawal',
-          onPress: () => {
-            dispatch(
-              addTransaction({
-                id: `TXN${Math.floor(Math.random() * 100000)}`,
-                type: 'DEBIT',
-                amount: activeBalance,
-                description: 'Withdrawal to Registered Bank A/c',
-                createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              })
-            );
-            Alert.alert('Withdrawal Successful', 'The funds will be credited to your bank account within 24 hours.');
-          },
-        },
-      ]
+      'Payouts unavailable',
+      'Automated bank payouts are not enabled yet. Contact ops/finance for settlement.'
     );
   };
 
-  const listData = transactions.length > 0 ? transactions : MOCK_TRANSACTIONS;
+  const listData = transactions;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -153,14 +98,15 @@ export function WalletScreen({ navigation }: Props) {
         <View style={styles.balanceCard}>
           <View>
             <Text style={styles.balanceLabel}>Current Balance</Text>
-            <Text style={styles.balanceValue}>₹{(balance || 3250).toLocaleString('en-IN')}</Text>
+            <Text style={styles.balanceValue}>₹{(balance || 0).toLocaleString('en-IN')}</Text>
+            {walletError ? <Text style={{ color: '#DC2626', fontSize: 11, marginTop: 4 }}>{walletError}</Text> : null}
           </View>
           <TouchableOpacity
-            style={styles.withdrawButton}
+            style={[styles.withdrawButton, { opacity: 0.6 }]}
             onPress={handleWithdraw}
             activeOpacity={0.8}
           >
-            <Text style={styles.withdrawLabel}>Withdraw</Text>
+            <Text style={styles.withdrawLabel}>No Payouts Yet</Text>
           </TouchableOpacity>
         </View>
 
@@ -174,6 +120,11 @@ export function WalletScreen({ navigation }: Props) {
             renderItem={({ item }) => <TransactionRow item={item} />}
             ItemSeparatorComponent={() => <View style={styles.separator} />}
             showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <Text style={{ color: '#94A3B8', fontSize: 12, textAlign: 'center', paddingVertical: 20 }}>
+                No payouts or transactions recorded yet.
+              </Text>
+            }
           />
 
           <TouchableOpacity

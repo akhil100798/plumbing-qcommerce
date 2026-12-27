@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "FixKart Plumber",
-    "slug": "fixkart-plumber",
+    "name": "FixKart Partner",
+    "slug": "fixkart-partner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,14 +12,15 @@
       "backgroundColor": "#003BB8"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fixkart.partner"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#003BB8"
       },
-      "package": "com.fixkart.plumber"
+      "package": "com.fixkart.partner"
     },
     "web": {
       "favicon": "./assets/favicon.png"
