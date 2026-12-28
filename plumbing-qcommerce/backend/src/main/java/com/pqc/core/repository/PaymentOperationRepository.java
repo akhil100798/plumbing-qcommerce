@@ -14,5 +14,7 @@ public interface PaymentOperationRepository extends JpaRepository<PaymentOperati
     @Query("select p from PaymentOperation p where p.serviceOrderId = :orderId and p.purpose = :purpose")
     Optional<PaymentOperation> findForUpdate(@Param("orderId") Long orderId, @Param("purpose") String purpose);
 
+    Optional<PaymentOperation> findByServiceOrderId(Long serviceOrderId);
+
     Optional<PaymentOperation> findByServiceOrderIdAndPurpose(Long serviceOrderId, String purpose);
 }

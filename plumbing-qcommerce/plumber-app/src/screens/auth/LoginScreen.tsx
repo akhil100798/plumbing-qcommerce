@@ -25,7 +25,8 @@ type Props = StackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: Props) {
   const dispatch = useDispatch();
-  const [activeTab, setActiveTab] = useState<'mobile' | 'email'>('mobile');
+  const smsOtpEnabled = process.env.EXPO_PUBLIC_ENABLE_SMS_OTP === 'true';
+  const [activeTab, setActiveTab] = useState<'mobile' | 'email'>('email');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -90,24 +91,32 @@ export function LoginScreen({ navigation }: Props) {
           </View>
 
           {/* Tab Selector */}
-          <View style={styles.tabContainer}>
-            <TouchableOpacity
-              style={[styles.tabButton, activeTab === 'mobile' && styles.tabButtonActive]}
-              onPress={() => { setErrorMessage(''); setActiveTab('mobile'); }}
-            >
-              <Text style={[styles.tabText, activeTab === 'mobile' && styles.tabTextActive]}>
-                Mobile
+          {smsOtpEnabled ? (
+            <View style={styles.tabContainer}>
+              <TouchableOpacity
+                style={[styles.tabButton, activeTab === 'mobile' && styles.tabButtonActive]}
+                onPress={() => { setErrorMessage(''); setActiveTab('mobile'); }}
+              >
+                <Text style={[styles.tabText, activeTab === 'mobile' && styles.tabTextActive]}>
+                  Mobile
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.tabButton, activeTab === 'email' && styles.tabButtonActive]}
+                onPress={() => { setErrorMessage(''); setActiveTab('email'); }}
+              >
+                <Text style={[styles.tabText, activeTab === 'email' && styles.tabTextActive]}>
+                  Email
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={{ marginBottom: 12 }}>
+              <Text style={{ fontSize: 12, color: '#64748B' }}>
+                Sign in with Email &amp; Password · Mobile OTP Login Coming Soon
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.tabButton, activeTab === 'email' && styles.tabButtonActive]}
-              onPress={() => { setErrorMessage(''); setActiveTab('email'); }}
-            >
-              <Text style={[styles.tabText, activeTab === 'email' && styles.tabTextActive]}>
-                Email
-              </Text>
-            </TouchableOpacity>
-          </View>
+            </View>
+          )}
 
           {/* Form */}
           <View style={styles.form}>

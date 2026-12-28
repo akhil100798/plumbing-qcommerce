@@ -58,4 +58,38 @@ public class PaymentFinalizationService {
                 .processed(false)
                 .build());
     }
+
+    /**
+     * Cash-on-Delivery initiation finalizer: transitions order to COD_PENDING ONLY.
+     * Order must NOT be marked PAID until the owning partner confirms physical cash collection.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markCodPending(Long operationId, String transactionId) {
+        PaymentOperation operation = operationRepository.findById(operationId).orElseThrow();
+        if (operation.getStatus() == PaymentOperationStatus.CAPTURED) {
+            return;
+        }
+        var order = orderRepository.findByIdForUpdate(operation.getServiceOrderId()).orElseThrow();
+        if (order.getStatus() == OrderStatus.PAID) {
+            return;
+        }
+
+        operation.setStatus(PaymentOperationStatus.INITIATED);
+        operation.setGatewayTransactionId(transactionId);
+        operationRepository.save(operation);
+
+        OrderStatus previousStatus = order.getStatus();
+        if (previousStatus != OrderStatus.COD_PENDING) {
+            order.setStatus(OrderStatus.COD_PENDING);
+            orderRepository.save(order);
+            historyRepository.save(ServiceOrderStatusHistory.builder()
+                    .serviceOrderId(order.getId())
+                    .previousStatus(previousStatus != null ? previousStatus.name() : null)
+                    .newStatus(OrderStatus.COD_PENDING.name())
+                    .actorId(order.getCustomer() != null ? order.getCustomer().getId() : null)
+                    .actorRole(Role.CUSTOMER.name())
+                    .reason("COD selected by customer; awaiting partner cash collection (Tx: " + transactionId + ")")
+                    .build());
+        }
+    }
 }

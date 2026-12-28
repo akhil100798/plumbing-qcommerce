@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PlumbCommerce | Super Admin Portal",
-  description: "Super Admin portal for PlumbCommerce",
+  title: "FixKart | Super Admin Portal",
+  description: "Super Admin portal for FixKart",
 };
 
 export default function RootLayout({
