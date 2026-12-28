@@ -149,7 +149,7 @@ export default function AdminShell({ currentUser, children }: AdminShellProps) {
             <Wrench size={18} strokeWidth={2.5} />
           </div>
           <div>
-            <div className="admin-brand-name">PlumbCommerce</div>
+            <div className="admin-brand-name">FixKart</div>
             <div className="admin-brand-subtitle">Admin Portal</div>
           </div>
         </div>
