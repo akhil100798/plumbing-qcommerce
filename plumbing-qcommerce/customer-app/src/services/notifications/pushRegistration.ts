@@ -1,3 +1,5 @@
+import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
 import { apiClient } from '../apiClient';
 
 export type PushPlatform = 'IOS' | 'ANDROID' | 'WEB';
@@ -10,16 +12,16 @@ export interface PushRegistrationResult {
 
 /**
  * Registers the current device's Expo/FCM/APNs push token with FixKart backend.
- * Uses dynamic require so web/unit-test environments without native expo-notifications
- * fail gracefully instead of crashing bundle startup.
+ * Safely degrades on web and simulators without crashing app startup.
  */
 export async function registerCustomerPushToken(platform: PushPlatform): Promise<PushRegistrationResult> {
   if (platform === 'WEB') {
     return { registered: false, reason: 'Web push not enabled' };
   }
+  if (!Device.isDevice) {
+    return { registered: false, reason: 'Physical device required for push notifications' };
+  }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const Notifications = require('expo-notifications');
     const existing = await Notifications.getPermissionsAsync();
     let status = existing.status;
     if (status !== 'granted') {
@@ -29,10 +31,10 @@ export async function registerCustomerPushToken(platform: PushPlatform): Promise
     if (status !== 'granted') {
       return { registered: false, reason: 'Permission denied' };
     }
-    if (platform === 'ANDROID' && Notifications.setNotificationChannelAsync) {
+    if (platform === 'ANDROID') {
       await Notifications.setNotificationChannelAsync('order-updates', {
         name: 'Order & Service Updates',
-        importance: Notifications.AndroidImportance?.HIGH ?? 4,
+        importance: Notifications.AndroidImportance.HIGH,
         sound: 'default',
       });
     }

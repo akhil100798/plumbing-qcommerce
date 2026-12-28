@@ -20,8 +20,10 @@
     "axios": "^1.18.0",
     "buffer": "^6.0.3",
     "expo": "~55.0.27",
+    "expo-device": "~55.0.21",
     "expo-image-picker": "55.0.24",
     "expo-location": "~55.1.11",
+    "expo-notifications": "~55.0.27",
     "expo-secure-store": "~55.0.15",
     "expo-status-bar": "~55.0.6",
     "react": "19.2.0",
@@ -39,6 +41,7 @@
   "overrides": {
     "@babel/core": "^7.29.1",
     "@xmldom/xmldom": "^0.8.13",
+    "cross-spawn": "^7.1.1",
     "js-yaml": "^4.1.2",
     "postcss": "^8.5.10",
     "shell-quote": "^1.8.4",
