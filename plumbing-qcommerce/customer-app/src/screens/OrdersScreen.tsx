@@ -74,7 +74,7 @@ export function OrdersScreen({ navigation }: any) {
       id: o.id,
       displayId: `SO-${o.id}`,
       title: o.description || 'Plumbing Service',
-      price: o.totalCharge || o.baseCharge || 0,
+      price: Number((o as any).totalAmount ?? o.totalCharge ?? o.baseCharge ?? 0),
       date: o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'Recent',
       status: o.status,
       type: 'service' as const,
