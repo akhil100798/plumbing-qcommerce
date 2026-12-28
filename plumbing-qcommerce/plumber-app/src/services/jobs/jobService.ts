@@ -208,4 +208,26 @@ export const jobService = {
       throw createBackendUnavailableError('Fetch job by ID', error);
     }
   },
+
+  markCodCollected: async (orderId: number, notes?: string): Promise<any> => {
+    if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+      throw new Error(`Invalid service order id: ${orderId}`);
+    }
+    try {
+      const response = await apiClient.post<any>(`/plumber/orders/${orderId}/cod-collected`, {
+        notes: notes?.trim() || undefined,
+      });
+      return response.data;
+    } catch (error: any) {
+      const status = error?.response?.status;
+      const serverMsg = error?.response?.data?.message || error?.response?.data?.error;
+      if (status === 409) {
+        throw new Error(serverMsg || 'COD cash collection was already confirmed for this order.');
+      }
+      if (status === 403 || status === 401) {
+        throw new Error(serverMsg || 'Only the assigned service partner can confirm COD cash collection.');
+      }
+      throw new Error(serverMsg || error?.message || 'Failed to confirm COD cash collection.');
+    }
+  },
 };
