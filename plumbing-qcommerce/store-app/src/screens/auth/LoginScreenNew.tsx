@@ -33,10 +33,12 @@ export function LoginScreen({ navigation }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleLogin = async () => {
+    setErrorMessage('');
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Validation Error', 'Please enter both email address and password.');
+      setErrorMessage('Please enter both email address and password.');
       return;
     }
 
@@ -57,7 +59,7 @@ export function LoginScreen({ navigation }: Props) {
       navigation.replace('Main');
     } catch (error: any) {
       setLoading(false);
-      Alert.alert('Login Failed', error.message || 'Invalid email or password.');
+      setErrorMessage(error.message || 'Invalid email or password.');
     }
   };
 
@@ -160,6 +162,15 @@ export function LoginScreen({ navigation }: Props) {
                 <Text style={styles.forgotText}>Contact admin</Text>
               </TouchableOpacity>
             </View>
+
+            {errorMessage ? (
+              <Text
+                accessibilityRole="alert"
+                style={{ color: colors.danger, fontSize: typography.fontSize.xs, fontWeight: typography.fontWeight.medium, marginBottom: spacing.sm }}
+              >
+                {errorMessage}
+              </Text>
+            ) : null}
 
             {/* Submit Button */}
             <PrimaryButton
