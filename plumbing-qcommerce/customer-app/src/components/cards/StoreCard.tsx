@@ -12,12 +12,13 @@ import { SvgEcommerceStore, SvgNavigationArrowRight, SvgStatusCheckVerified, Svg
 interface StoreCardProps {
   id: number;
   name: string;
-  distance: string;
-  duration: string;
+  distance?: string;
+  duration?: string;
   address?: string;
   rating?: number;
   tags?: string[];
   isOpen?: boolean;
+  verified?: boolean;
   onPress: () => void;
 }
 
@@ -26,11 +27,13 @@ export function StoreCard({
   distance,
   duration,
   address,
-  rating = 4.8,
-  tags = ['CPVC Pipes', 'Brass Valves', 'Fittings'],
+  rating,
+  tags,
   isOpen = true,
+  verified = false,
   onPress,
 }: StoreCardProps) {
+  const hasMeta = Boolean(duration || distance || (rating != null && rating > 0));
   return (
     <TouchableOpacity
       style={styles.card}
@@ -49,9 +52,11 @@ export function StoreCard({
             <Text style={styles.name} numberOfLines={1}>
               {name}
             </Text>
-            <View style={styles.verifiedBadge}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}><SvgStatusCheckVerified width={12} height={12} stroke="#059669" style={{ marginRight: 3 }} /><Text style={styles.verifiedText}>Verified</Text></View>
-            </View>
+            {verified ? (
+              <View style={styles.verifiedBadge}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}><SvgStatusCheckVerified width={12} height={12} stroke="#059669" style={{ marginRight: 3 }} /><Text style={styles.verifiedText}>Verified</Text></View>
+              </View>
+            ) : null}
           </View>
 
           {address ? (
@@ -60,26 +65,34 @@ export function StoreCard({
             </Text>
           ) : null}
 
-          <View style={styles.metaRow}>
-            <View style={styles.etaBadge}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}><SvgStatusLightning width={12} height={12} fill="#D97706" style={{ marginRight: 3 }} /><Text style={styles.etaText}>{duration} dispatch</Text></View>
+          {hasMeta ? (
+            <View style={styles.metaRow}>
+              {duration ? (
+                <View style={styles.etaBadge}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}><SvgStatusLightning width={12} height={12} fill="#D97706" style={{ marginRight: 3 }} /><Text style={styles.etaText}>{duration} dispatch</Text></View>
+                </View>
+              ) : null}
+              {distance ? (
+                <Text style={styles.distanceText}>{distance} away</Text>
+              ) : null}
+              {rating != null && rating > 0 ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}><SvgStatusStarFilled width={12} height={12} fill="#F59E0B" stroke="#F59E0B" style={{ marginRight: 3 }} /><Text style={styles.ratingText}>{rating}</Text></View>
+              ) : null}
             </View>
-            <Text style={styles.distanceDot}>•</Text>
-            <Text style={styles.distanceText}>{distance} away</Text>
-            <Text style={styles.distanceDot}>•</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}><SvgStatusStarFilled width={12} height={12} fill="#F59E0B" stroke="#F59E0B" style={{ marginRight: 3 }} /><Text style={styles.ratingText}>{rating}</Text></View>
-          </View>
+          ) : null}
         </View>
       </View>
 
       {/* Spares / Inventory tags */}
-      <View style={styles.tagRow}>
-        {tags.map((tag, idx) => (
-          <View key={idx} style={styles.tagPill}>
-            <Text style={styles.tagText}>{tag}</Text>
-          </View>
-        ))}
-      </View>
+      {tags && tags.length > 0 ? (
+        <View style={styles.tagRow}>
+          {tags.map((tag, idx) => (
+            <View key={idx} style={styles.tagPill}>
+              <Text style={styles.tagText}>{tag}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       {/* Card Footer Bar */}
       <View style={styles.footerRow}>

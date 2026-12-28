@@ -121,7 +121,7 @@ export function ProfileScreen(_: Props) {
         {/* Stitch User Profile Overview Card */}
         <View style={styles.profileCard}>
           <View style={styles.profileLeft}>
-            <PlumberAvatar size={56} online />
+            <PlumberAvatar size={56} online={Boolean((plumber as { availability?: boolean })?.availability)} />
             <View style={styles.profileMeta}>
               <Text style={styles.profileName}>{plumberName}</Text>
               <View style={styles.ratingRow}>
