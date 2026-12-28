@@ -25,6 +25,10 @@ export function proxy(request: NextRequest) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  response.headers.set(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://plumbing-qcommerce.onrender.com https://fixkart-edge-service.onrender.com wss://fixkart-edge-service.onrender.com https://*.r2.cloudflarestorage.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
+  );
 
   const enforceCookieAuth = process.env.ADMIN_ENFORCE_COOKIE_AUTH === "true";
   const isProtected = PROTECTED_PREFIXES.some(

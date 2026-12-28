@@ -201,12 +201,14 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
               </>
             ) : (
               <>
-                <View style={styles.billRow}>
-                  <Text style={styles.billLabel}>Base Charge</Text>
-                  <Text style={styles.billValue}>
-                    {Number(order.baseCharge) > 0 ? `₹${order.baseCharge}` : 'Quote pending'}
-                  </Text>
-                </View>
+                {(Number(order.baseCharge) > 0 || grandTotal === 0) && (
+                  <View style={styles.billRow}>
+                    <Text style={styles.billLabel}>Base Charge</Text>
+                    <Text style={styles.billValue}>
+                      {Number(order.baseCharge) > 0 ? `₹${order.baseCharge}` : 'Quote pending'}
+                    </Text>
+                  </View>
+                )}
                 {Number(order.laborCharge) > 0 && (
                   <View style={styles.billRow}>
                     <Text style={styles.billLabel}>Labor Charge</Text>
