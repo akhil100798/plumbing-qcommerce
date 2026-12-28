@@ -92,7 +92,8 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
     : serviceTotalParts.reduce((total: number, value: number) => total + value, 0);
   const grandTotal = isProduct
     ? Number(order.totalAmount) || (itemTotal + deliveryFee + handlingFee)
-    : serviceTotal > 0 ? serviceTotal : 199;
+    : serviceTotal;
+  const formattedTotal = grandTotal > 0 ? `₹${grandTotal}` : 'Quote pending';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -153,9 +154,9 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
               <View style={styles.itemRow}>
                 <View style={styles.itemInfo}>
                   <Text style={styles.itemName}>{order.description || 'Plumbing Service'}</Text>
-                  <Text style={styles.itemQty}>Standard Repair</Text>
+                  <Text style={styles.itemQty}>Service Request</Text>
                 </View>
-                <Text style={styles.itemPrice}>₹{grandTotal}</Text>
+                <Text style={styles.itemPrice}>{formattedTotal}</Text>
               </View>
             )}
           </View>
@@ -183,7 +184,9 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
               <>
                 <View style={styles.billRow}>
                   <Text style={styles.billLabel}>Base Charge</Text>
-                  <Text style={styles.billValue}>₹{order.baseCharge || 199}</Text>
+                  <Text style={styles.billValue}>
+                    {Number(order.baseCharge) > 0 ? `₹${order.baseCharge}` : 'Quote pending'}
+                  </Text>
                 </View>
                 {order.laborCharge && (
                   <View style={styles.billRow}>
@@ -207,7 +210,7 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
             )}
             <View style={[styles.billRow, styles.billRowTotal]}>
               <Text style={styles.billTotalLabel}>Total Amount</Text>
-              <Text style={styles.billTotalValue}>₹{grandTotal}</Text>
+              <Text style={styles.billTotalValue}>{formattedTotal}</Text>
             </View>
           </View>
         </View>
