@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: plumbcommerce-backend
+    name: plumbing-qcommerce
     runtime: docker
     rootDir: backend
     plan: starter

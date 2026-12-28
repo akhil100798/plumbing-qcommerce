@@ -68,6 +68,7 @@ const QA_SCREENS = [
 
 export function RootNavigator() {
   const [qaVisible, setQaVisible] = useState(false);
+  const qaMenuEnabled = process.env.EXPO_PUBLIC_ENABLE_QA_MENU === 'true';
 
   return (
     <View style={styles.rootWrapper}>
@@ -112,43 +113,47 @@ export function RootNavigator() {
         </Stack.Navigator>
       </NavigationContainer>
 
-      {/* Floating QA Badge to switch between screens during verification */}
-      <TouchableOpacity
-        style={styles.qaFab}
-        onPress={() => setQaVisible(true)}
-        activeOpacity={0.8}
-        testID="qa-screen-switcher-fab"
-      >
-        <Text style={styles.qaFabText}>QA</Text>
-      </TouchableOpacity>
+      {qaMenuEnabled && (
+        <>
+          {/* Floating QA Badge to switch between screens during verification */}
+          <TouchableOpacity
+            style={styles.qaFab}
+            onPress={() => setQaVisible(true)}
+            activeOpacity={0.8}
+            testID="qa-screen-switcher-fab"
+          >
+            <Text style={styles.qaFabText}>QA</Text>
+          </TouchableOpacity>
 
-      <Modal visible={qaVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>FixKart Plumber QA Screen Switcher</Text>
-              <TouchableOpacity onPress={() => setQaVisible(false)} style={styles.closeBtn}>
-                <Text style={styles.closeBtnText}>X</Text>
-              </TouchableOpacity>
+          <Modal visible={qaVisible} transparent animationType="fade">
+            <View style={styles.modalOverlay}>
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>FixKart Plumber QA Screen Switcher</Text>
+                  <TouchableOpacity onPress={() => setQaVisible(false)} style={styles.closeBtn}>
+                    <Text style={styles.closeBtnText}>X</Text>
+                  </TouchableOpacity>
+                </View>
+                <ScrollView style={styles.modalList} showsVerticalScrollIndicator={false}>
+                  {QA_SCREENS.map((item, idx) => (
+                    <TouchableOpacity
+                      key={idx}
+                      style={styles.modalItem}
+                      onPress={() => {
+                        setQaVisible(false);
+                        navigationRef.current?.navigate(item.target, item.params);
+                      }}
+                    >
+                      <Text style={styles.modalItemText}>{item.label}</Text>
+                      <Text style={styles.modalItemTarget}>{item.target}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
             </View>
-            <ScrollView style={styles.modalList} showsVerticalScrollIndicator={false}>
-              {QA_SCREENS.map((item, idx) => (
-                <TouchableOpacity
-                  key={idx}
-                  style={styles.modalItem}
-                  onPress={() => {
-                    setQaVisible(false);
-                    navigationRef.current?.navigate(item.target, item.params);
-                  }}
-                >
-                  <Text style={styles.modalItemText}>{item.label}</Text>
-                  <Text style={styles.modalItemTarget}>{item.target}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+          </Modal>
+        </>
+      )}
     </View>
   );
 }
