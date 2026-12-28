@@ -121,7 +121,13 @@ public class PaymentController {
             return ResponseEntity.badRequest().body(Map.of("status", "FAILED", "message", "Order is already paid."));
         }
 
-        if (order.getStatus() != OrderStatus.COMPLETED && order.getStatus() != OrderStatus.CUSTOMER_CONFIRMED) {
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return ResponseEntity.badRequest().body(Map.of("status", "FAILED", "message", "Order is cancelled."));
+        }
+
+        if (order.getStatus() != OrderStatus.COMPLETED
+                && order.getStatus() != OrderStatus.CUSTOMER_CONFIRMED
+                && !(paymentGatewayAdapter instanceof CodPaymentGatewayAdapter && order.getStatus() == OrderStatus.COD_PENDING)) {
             return ResponseEntity.badRequest().body(Map.of(
                     "status", "FAILED",
                     "message", "Order must be in COMPLETED or CUSTOMER_CONFIRMED status to initiate checkout."));
@@ -163,6 +169,10 @@ public class PaymentController {
 
         // 2. If COD adapter is active
         if (paymentGatewayAdapter instanceof CodPaymentGatewayAdapter) {
+            if (order.getStatus() != OrderStatus.COD_PENDING) {
+                order.setStatus(OrderStatus.COD_PENDING);
+                orderRepository.save(order);
+            }
             return ResponseEntity.ok(Map.of(
                     "orderId", order.getId(),
                     "provider", "cod",
