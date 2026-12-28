@@ -141,14 +141,20 @@ export function MaterialsScreen({ route, navigation }: any) {
 
       {/* Material Requisition Action Card */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Request Materials for Job #{activeJobId}</Text>
-        <Text style={styles.bodyText}>Store #1: Sharma Hardware & Plumbing Supplies</Text>
-        <Text style={styles.mutedText}>Selected items: 2x CPVC 1" High-Pressure Pipe Joint</Text>
+        <Text style={styles.cardTitle}>
+          {activeJobId ? `Request Materials for Job #${activeJobId}` : 'Request Materials'}
+        </Text>
+        <Text style={styles.bodyText}>
+          {activeJobId
+            ? 'Select items from a nearby store for this active job.'
+            : 'Accept an active job to request materials from a nearby store.'}
+        </Text>
         <PrimaryButton
           testID="plumber-submit-materials-btn"
           title="Submit material request"
           onPress={handleSubmitMaterialRequest}
           loading={submitting}
+          disabled={!activeJobId}
         />
       </View>
 

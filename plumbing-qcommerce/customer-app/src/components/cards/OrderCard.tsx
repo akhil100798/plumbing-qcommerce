@@ -90,7 +90,7 @@ export function OrderCard({
         </Text>
         <View style={styles.priceRow}>
           <Text style={styles.priceLabel}>Total:</Text>
-          <Text style={styles.priceValue}>₹{price}</Text>
+          <Text style={styles.priceValue}>{price > 0 ? `₹${price}` : 'Quote pending'}</Text>
         </View>
       </View>
 

@@ -38,7 +38,7 @@ const verifyToken = async (req, res, next) => {
         req.user = verified;
         next();
     } catch (err) {
-        res.status(403).json({ error: "Invalid Token" });
+        res.status(401).json({ error: "Invalid Token" });
     }
 };
 
@@ -132,15 +132,14 @@ const socketAuth = async (socket, next) => {
             if (cachedStoreId !== null) {
                 socketUser.storeId = cachedStoreId === 'NONE' ? null : cachedStoreId;
             } else {
-                // Fetch all stores to find the one managed by this user
+                // Resolve the store managed by this user via protected /me endpoint
                 try {
-                    const storesResponse = await axios.get(`${BACKEND_URL}/api/v1/stores`, {
+                    const storeResponse = await axios.get(`${BACKEND_URL}/api/v1/stores/me`, {
                         headers: { Authorization: `Bearer ${cleanToken}` },
                         timeout: 5000
                     });
-                    const stores = storesResponse.data || [];
-                    const managedStore = stores.find(s => s.manager && s.manager.id === user.id);
-                    if (managedStore) {
+                    const managedStore = storeResponse.data;
+                    if (managedStore && managedStore.id != null) {
                         socketUser.storeId = managedStore.id;
                         if (redis && typeof redis.set === 'function') {
                             await redis.set(storeCacheKey, managedStore.id, 'EX', 60).catch(() => {});

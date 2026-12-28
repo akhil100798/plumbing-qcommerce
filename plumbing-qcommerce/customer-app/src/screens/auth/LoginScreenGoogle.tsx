@@ -46,6 +46,7 @@ export function LoginScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleMessage, setGoogleMessage] = useState('');
+  const [formError, setFormError] = useState('');
 
   const notify = (title: string, message: string) => {
     if (Platform.OS === 'web' && typeof window !== 'undefined' && window.alert) {
@@ -166,12 +167,13 @@ export function LoginScreen({ navigation }: Props) {
   };
 
   const handleLogin = async () => {
+    setFormError('');
     if (!email.trim() || !password.trim()) {
-      notify('Validation Error', 'Please enter email and password');
+      setFormError('Please enter email and password.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      notify('Validation Error', 'Please enter a valid email address.');
+      setFormError('Please enter a valid email address.');
       return;
     }
 
@@ -189,11 +191,12 @@ export function LoginScreen({ navigation }: Props) {
       );
       const nextRoute = (user.profileComplete === false ? 'CompleteProfile' : 'Main') as never;
       if (nextRoute === 'CompleteProfile') {
-            navigation.navigate('CompleteProfile' as never);
-          }
+        navigation.navigate('CompleteProfile' as never);
+      }
     } catch (err: any) {
-      dispatch(loginFailure(err.message || 'Login failed'));
-      notify('Login Failed', err.message || 'Login failed');
+      const msg = err.message || 'Login failed';
+      dispatch(loginFailure(msg));
+      setFormError(msg);
     } finally {
       setLoading(false);
     }
@@ -276,6 +279,15 @@ export function LoginScreen({ navigation }: Props) {
                 <Text style={styles.forgotText}>Forgot password?</Text>
               </TouchableOpacity>
             </View>
+
+            {formError ? (
+              <Text
+                accessibilityRole="alert"
+                style={{ color: '#B91C1C', fontSize: 12, fontWeight: '600', marginBottom: 10 }}
+              >
+                {formError}
+              </Text>
+            ) : null}
 
             <StitchButton
               title="Login"

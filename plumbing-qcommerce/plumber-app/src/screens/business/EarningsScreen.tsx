@@ -52,10 +52,10 @@ export function EarningsScreen({ navigation }: Props) {
     load();
   }, [load]);
 
-  const weeklyTotal = earnings?.weeklyEarnings ?? 8650;
-  const completedJobs = earnings?.jobsCompleted ?? 14;
-  const incentives = earnings?.materialCommission ?? 950;
-  const avgPerJob = completedJobs > 0 ? Math.round(weeklyTotal / completedJobs) : 618;
+  const weeklyTotal = earnings?.weeklyEarnings ?? 0;
+  const completedJobs = earnings?.jobsCompleted ?? 0;
+  const incentives = earnings?.materialCommission ?? 0;
+  const avgPerJob = completedJobs > 0 ? Math.round(weeklyTotal / completedJobs) : 0;
 
   return (
     <View style={styles.container}>
@@ -91,10 +91,6 @@ export function EarningsScreen({ navigation }: Props) {
             <Text style={styles.summaryLabel}>TOTAL EARNINGS</Text>
             <View style={styles.amountRow}>
               <Text style={styles.summaryAmount}>{money(weeklyTotal)}</Text>
-              <View style={styles.growthBadge}>
-                <SvgStatusTrendUp width={12} height={12} fill="#6EE7B7" />
-                <Text style={styles.growthText}>+12% from last week</Text>
-              </View>
             </View>
 
             <View style={styles.cardDivider} />
@@ -111,48 +107,24 @@ export function EarningsScreen({ navigation }: Props) {
               </View>
               <View style={styles.kpiItem}>
                 <Text style={styles.kpiLabel}>Average / job</Text>
-                <Text style={styles.kpiValue}>{money(avgPerJob)}</Text>
+                <Text style={styles.kpiValue}>{completedJobs > 0 ? money(avgPerJob) : '—'}</Text>
               </View>
             </View>
           </View>
 
-          {/* Stitch Weekly Bar Chart Card */}
+          {/* Honest Earnings Trend Card */}
           <View style={styles.chartCard}>
             <View style={styles.chartHeader}>
               <Text style={styles.chartTitle}>Earnings Trend</Text>
               <Text style={styles.chartSubtitle}>Daily summary</Text>
             </View>
 
-            <View style={styles.barChartContainer}>
-              {/* Background Guideline Lines */}
-              <View style={styles.guidelines}>
-                <View style={styles.guideline} />
-                <View style={styles.guideline} />
-                <View style={styles.guideline} />
-                <View style={styles.guideline} />
-              </View>
-
-              {/* Day Bars */}
-              {DAYS.map((d) => (
-                <View key={d.day} style={styles.barCol}>
-                  <View
-                    style={[
-                      styles.bar,
-                      { height: d.height },
-                      d.isPeak && styles.barPeak,
-                    ]}
-                  />
-                  <Text style={[styles.dayText, d.isPeak && styles.dayTextPeak]}>
-                    {d.day}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.chartFooter}>
-              <View style={styles.legendDot} />
-              <Text style={styles.legendText}>
-                Total hours logged: <Text style={styles.legendBold}>38 hrs</Text>
+            <View style={{ paddingVertical: 28, alignItems: 'center' }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#475569' }}>
+                {weeklyTotal > 0 ? 'Daily breakdown coming soon' : 'No completed earnings yet'}
+              </Text>
+              <Text style={{ fontSize: 12, color: '#64748B', marginTop: 4, textAlign: 'center' }}>
+                Completed jobs and payouts will appear here automatically.
               </Text>
             </View>
           </View>

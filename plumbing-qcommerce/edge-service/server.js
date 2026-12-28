@@ -100,12 +100,15 @@ function createEdgeApp(options = {}) {
     const edgeVerifyOtp = dependencies.verifyOtp || verifyOtp;
 
     const app = express();
+    app.disable('x-powered-by');
     app.use((req, res, next) => {
         const correlationId = req.headers['x-correlation-id'] || req.headers['x-request-id'] || require('crypto').randomUUID();
         req.correlationId = correlationId;
         res.setHeader('X-Correlation-ID', correlationId);
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         res.setHeader('Content-Security-Policy', "default-src 'self'");
         res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         next();

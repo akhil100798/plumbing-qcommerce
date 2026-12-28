@@ -30,6 +30,7 @@ export function MainTabNavigator() {
         tabBarInactiveTintColor: colors.textMuted, // Uses '#475569' (7.58:1 on white, passes >= 4.5:1)
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabBarLabel,
+        tabBarItemStyle: styles.tabBarItem,
         tabBarIcon: ({ color, focused }) => {
           let IconComponent = SvgNavHome;
           if (route.name === 'Home') {
@@ -91,17 +92,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#F1F5F9',
-    minHeight: Platform.OS === 'android' ? 72 : 70,
-    paddingBottom: Platform.OS === 'android' ? 12 : 12,
-    paddingTop: 8,
+    height: Platform.OS === 'android' ? 72 : 68,
+    minHeight: Platform.OS === 'android' ? 72 : 68,
+    paddingBottom: 10,
+    paddingTop: 6,
     ...shadows.md,
   },
+  tabBarItem: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 2,
+  },
   tabBarLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     marginTop: 2,
-    marginBottom: 2,
-    lineHeight: 13,
+    marginBottom: 0,
+    lineHeight: 14,
   },
   iconWrapper: {
     alignItems: 'center',

@@ -1,5 +1,6 @@
 package com.pqc.core.controller;
 
+import com.pqc.core.dto.StorePublicDto;
 import com.pqc.core.entity.Stock;
 import com.pqc.core.entity.Store;
 import com.pqc.core.entity.StoreBusinessHours;
@@ -58,8 +59,10 @@ public class StoreController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<Store>> getAllStores() {
-        return ResponseEntity.ok(storeService.getAllStores());
+    public ResponseEntity<List<StorePublicDto>> getAllStores() {
+        return ResponseEntity.ok(storeService.getAllStores().stream()
+                .map(StorePublicDto::from)
+                .toList());
     }
 
     @GetMapping("/me")
@@ -108,8 +111,8 @@ public class StoreController {
 
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Store> getStoreById(@PathVariable Long id) {
-        return ResponseEntity.ok(storeService.getStoreById(id));
+    public ResponseEntity<StorePublicDto> getStoreById(@PathVariable Long id) {
+        return ResponseEntity.ok(StorePublicDto.from(storeService.getStoreById(id)));
     }
 
     @GetMapping("/me/inventory")
@@ -127,14 +130,16 @@ public class StoreController {
 
     @GetMapping("/nearby")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<Store>> getNearbyStores(@RequestParam double lat, @RequestParam double lng) {
+    public ResponseEntity<List<StorePublicDto>> getNearbyStores(@RequestParam double lat, @RequestParam double lng) {
         List<Store> stores = new ArrayList<>(storeService.getAllStores());
         stores.sort((s1, s2) -> {
             double d1 = calculateDistance(lat, lng, s1.getLatitude(), s1.getLongitude());
             double d2 = calculateDistance(lat, lng, s2.getLatitude(), s2.getLongitude());
             return Double.compare(d1, d2);
         });
-        return ResponseEntity.ok(stores);
+        return ResponseEntity.ok(stores.stream()
+                .map(StorePublicDto::from)
+                .toList());
     }
 
     private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {

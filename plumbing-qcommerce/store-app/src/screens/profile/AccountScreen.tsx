@@ -38,7 +38,7 @@ export const AccountScreen = () => {
   };
 
   const getInitials = (name?: string) => {
-    if (!name) return 'RS';
+    if (!name) return 'SP';
     return name
       .split(' ')
       .filter(Boolean)
@@ -48,8 +48,9 @@ export const AccountScreen = () => {
       .toUpperCase();
   };
 
-  const userName = user?.fullName || 'Rahul Sharma';
+  const userName = user?.fullName || 'Store Partner';
   const initials = getInitials(userName);
+  const isVerified = Boolean((user as any)?.verified === true || (user as any)?.storeVerified === true);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -74,10 +75,16 @@ export const AccountScreen = () => {
               <Text style={styles.userRole}>Store Partner</Text>
             </View>
           </View>
-          <View style={styles.verifiedBadge}>
-            <StoreIcon name="verified" size={13} color="#10B981" />
-            <Text style={styles.verifiedText}>Verified</Text>
-          </View>
+          {isVerified ? (
+            <View style={styles.verifiedBadge}>
+              <StoreIcon name="verified" size={13} color="#10B981" />
+              <Text style={styles.verifiedText}>Verified</Text>
+            </View>
+          ) : (
+            <View style={[styles.verifiedBadge, { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1' }]}>
+              <Text style={[styles.verifiedText, { color: '#475569' }]}>Pending</Text>
+            </View>
+          )}
         </View>
 
         {/* Settings Menu Card */}

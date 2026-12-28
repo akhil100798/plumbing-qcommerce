@@ -240,7 +240,7 @@ export function PlumberTrackingScreen({ route, navigation }: Props) {
              eta={estimatedArrivalAt || 'ETA unavailable'}
              statusText={trackingStatusText}
            name={displayPlumberName}
-          role="FixKart Expert Plumber"
+          role={isAssigned ? 'Assigned Plumber' : 'Awaiting assignment'}
           callDisabled={!plumberPhone}
           onCallPress={() => {
             if (!plumberPhone) return;

@@ -107,8 +107,8 @@ export function ProfileScreen(_: Props) {
       ? 'KYC rejected'
       : 'KYC not submitted';
 
-  const plumberName = plumber?.fullName || 'Ramesh Kumar';
-  const ratingValue = plumber?.rating && plumber.rating > 0 ? plumber.rating.toFixed(1) : '4.8';
+  const plumberName = plumber?.fullName || 'Partner';
+  const ratingValue = plumber?.rating && plumber.rating > 0 ? plumber.rating.toFixed(1) : '—';
 
   return (
     <View style={styles.container}>
@@ -127,7 +127,6 @@ export function ProfileScreen(_: Props) {
               <View style={styles.ratingRow}>
                 <SvgStatusStar width={14} height={14} fill="#F59E0B" color="#F59E0B" />
                 <Text style={styles.ratingNumber}>{ratingValue}</Text>
-                <Text style={styles.reviewCount}>(125 Reviews)</Text>
               </View>
               {plumber?.email ? <Text style={styles.emailText}>{plumber.email}</Text> : null}
             </View>
@@ -146,15 +145,15 @@ export function ProfileScreen(_: Props) {
         <View style={styles.metricsCard}>
           <View style={styles.metricItem}>
             <Text style={styles.metricLabel}>Jobs Completed</Text>
-            <Text style={styles.metricVal}>128</Text>
+            <Text style={styles.metricVal}>{(plumber as { completedJobs?: number })?.completedJobs ?? 0}</Text>
           </View>
           <View style={[styles.metricItem, styles.metricDivider]}>
             <Text style={styles.metricLabel}>Rating</Text>
             <Text style={styles.metricVal}>{ratingValue}</Text>
           </View>
           <View style={styles.metricItem}>
-            <Text style={styles.metricLabel}>Member Since</Text>
-            <Text style={styles.metricValDate}>Mar 2023</Text>
+            <Text style={styles.metricLabel}>Status</Text>
+            <Text style={styles.metricValDate}>{kyc?.status === 'APPROVED' ? 'Verified' : 'Pending'}</Text>
           </View>
         </View>
 
