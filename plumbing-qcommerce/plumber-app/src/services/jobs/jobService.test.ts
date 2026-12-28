@@ -77,9 +77,26 @@ describe('plumber COD cash collection contract', () => {
     await expect(jobService.markCodCollected(13)).rejects.toThrow(/already confirmed/i);
   });
 
-  it('maps 403/401 to owning-partner authorization error', async () => {
+  it('maps 403 to owning-partner authorization error', async () => {
     mocks.post.mockRejectedValue({ response: { status: 403 } });
     await expect(jobService.markCodCollected(13)).rejects.toThrow(/assigned service partner/i);
+  });
+
+  it('maps 401 to owning-partner authorization error', async () => {
+    mocks.post.mockRejectedValue({ response: { status: 401 } });
+    await expect(jobService.markCodCollected(13)).rejects.toThrow(/assigned service partner/i);
+  });
+
+  it('omits notes when undefined or whitespace-only', async () => {
+    mocks.post.mockResolvedValue({ status: 200, data: { id: 2, status: 'COLLECTED_BY_PARTNER' } });
+    await jobService.markCodCollected(13);
+    expect(mocks.post).toHaveBeenLastCalledWith('/plumber/orders/13/cod-collected', {
+      notes: undefined,
+    });
+    await jobService.markCodCollected(13, '   ');
+    expect(mocks.post).toHaveBeenLastCalledWith('/plumber/orders/13/cod-collected', {
+      notes: undefined,
+    });
   });
 
   it('surfaces network error cleanly without faking success', async () => {
@@ -87,8 +104,9 @@ describe('plumber COD cash collection contract', () => {
     await expect(jobService.markCodCollected(13)).rejects.toThrow('Network Error');
   });
 
-  it('rejects invalid order IDs without issuing an HTTP request', async () => {
+  it('rejects zero and negative order IDs without issuing an HTTP request', async () => {
     await expect(jobService.markCodCollected(0)).rejects.toThrow(/Invalid service order id/i);
+    await expect(jobService.markCodCollected(-5)).rejects.toThrow(/Invalid service order id/i);
     expect(mocks.post).not.toHaveBeenCalled();
   });
 });

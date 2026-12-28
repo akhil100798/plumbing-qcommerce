@@ -41,4 +41,14 @@ describe('store ordersService.rejectOrder', () => {
       'Order cannot be rejected in current status.'
     );
   });
+
+  it('falls back to error message or generic message when response.data.message is absent', async () => {
+    mocks.post.mockRejectedValueOnce({ response: { status: 500 } });
+    await expect(ordersService.rejectOrder(55, 'Store closing')).rejects.toThrow(
+      'Failed to reject order 55.'
+    );
+
+    mocks.post.mockRejectedValueOnce(new Error('Network down'));
+    await expect(ordersService.rejectOrder(55, 'Store closing')).rejects.toThrow('Network down');
+  });
 });

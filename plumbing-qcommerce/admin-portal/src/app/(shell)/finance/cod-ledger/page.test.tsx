@@ -73,7 +73,10 @@ describe("admin COD cash ledger page", () => {
     await screen.findByText("#101");
 
     const table = screen.getByRole("table");
-    expect(table.parentElement?.style.overflowX).toBe("auto");
+    const wrapper = table.parentElement;
+    expect(
+      wrapper?.style.overflowX === "auto" || wrapper?.classList.contains("overflow-x-auto")
+    ).toBe(true);
     expect(screen.getAllByRole("button", { name: "Mark Remitted" })).toHaveLength(1);
   });
 
@@ -99,6 +102,8 @@ describe("admin COD cash ledger page", () => {
 
     const savingBtn = await screen.findByRole("button", { name: "Saving..." });
     expect((savingBtn as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(savingBtn);
+    expect(mocks.remitCodLedgerEntry).toHaveBeenCalledTimes(1);
 
     resolveRemit({ ...entry, status: "REMITTED", remittedAt: "2026-12-28T12:00:00Z" });
     await waitFor(() => {
