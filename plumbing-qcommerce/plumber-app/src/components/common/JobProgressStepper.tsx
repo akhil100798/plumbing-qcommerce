@@ -50,7 +50,8 @@ export function JobProgressStepper({
                     isDone && styles.stepLabelDone,
                     isCurrent && styles.stepLabelCurrent,
                   ]}
-                  numberOfLines={2}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                 >
                   {step}
                 </Text>
@@ -93,7 +94,8 @@ const styles = StyleSheet.create({
   },
   stepItem: {
     alignItems: 'center',
-    flex: 1,
+    flex: 1.4,
+    minWidth: 0,
   },
   circle: {
     width: 24,
@@ -134,7 +136,7 @@ const styles = StyleSheet.create({
   },
   connectorLine: {
     height: 2,
-    flex: 0.8,
+    flex: 0.3,
     marginTop: 11,
   },
   lineDone: {

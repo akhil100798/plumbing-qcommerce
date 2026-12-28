@@ -42,4 +42,18 @@ describe('admin apiClient resolveAdminBaseUrl', () => {
     });
     expect(defaultUrl).toBe('http://localhost:8081');
   });
+
+  it('reads literal process.env.NEXT_PUBLIC_API_BASE_URL when called with no argument', () => {
+    const prev = process.env.NEXT_PUBLIC_API_BASE_URL;
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'https://plumbing-qcommerce.onrender.com/';
+    try {
+      expect(resolveAdminBaseUrl()).toBe('https://plumbing-qcommerce.onrender.com');
+    } finally {
+      if (prev === undefined) {
+        delete process.env.NEXT_PUBLIC_API_BASE_URL;
+      } else {
+        process.env.NEXT_PUBLIC_API_BASE_URL = prev;
+      }
+    }
+  });
 });

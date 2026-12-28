@@ -241,29 +241,22 @@ export function CompleteServiceScreen({ route, navigation }: any) {
           <Text style={styles.serviceCompletedSub}>Service completed successfully.</Text>
         </View>
 
-        {/* Stitch Customer Feedback Card */}
-        <View style={styles.feedbackCard}>
-          <Text style={styles.feedbackHeading}>Customer Feedback</Text>
-          <View style={styles.starRow}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Svg key={star} width={16} height={16} viewBox="0 0 20 20" fill="#F59E0B">
-                <Path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </Svg>
-            ))}
-          </View>
-          <Text style={styles.reviewText}>"Excellent work, very professional!"</Text>
-        </View>
-
-        {/* Stitch Amount Collected Row */}
+        {/* Honest Payment Amount Row (never claim collected before PAID) */}
         <View style={styles.amountCard}>
-          <Text style={styles.amountLabel}>Amount Collected</Text>
-          <Text style={styles.amountValue}>₹{displayAmount}</Text>
+          <Text style={styles.amountLabel}>
+            {status === 'PAID' ? 'Amount Collected' : 'Total Amount Due'}
+          </Text>
+          <Text style={styles.amountValue}>
+            {displayAmount > 0 ? `₹${displayAmount}` : 'Quote pending'}
+          </Text>
         </View>
 
         {/* Documentation & Backend Verification Status */}
         <View style={styles.documentationCard}>
           <Text style={styles.docHeading}>Repair Documentation</Text>
-          <Text style={styles.docBody}>Service order #{orderId || 'JKA3215'}</Text>
+          <Text style={styles.docBody}>
+            {orderId > 0 ? `Service order #${orderId}` : 'Service order unavailable'}
+          </Text>
           {status ? <Text style={styles.docStatus}>Server status: {status}</Text> : null}
 
           {photoAttached ? (

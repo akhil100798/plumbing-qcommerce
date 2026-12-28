@@ -1,6 +1,12 @@
-export function resolveAdminBaseUrl(env: Record<string, string | undefined> = process.env): string {
-  const url = env.NEXT_PUBLIC_API_BASE_URL || env.NEXT_PUBLIC_BACKEND_URL;
-  const isStaging = env.NEXT_PUBLIC_APP_ENV === 'staging' || env.VERCEL_ENV === 'preview';
+export function resolveAdminBaseUrl(env?: Record<string, string | undefined>): string {
+  // Next.js only statically inlines LITERAL `process.env.NEXT_PUBLIC_*` reads in client bundles.
+  // Passing `env = process.env` and reading `env.NEXT_PUBLIC_API_BASE_URL` evaluates to undefined in browsers.
+  const url = env
+    ? env.NEXT_PUBLIC_API_BASE_URL || env.NEXT_PUBLIC_BACKEND_URL
+    : process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
+  const appEnv = env ? env.NEXT_PUBLIC_APP_ENV : process.env.NEXT_PUBLIC_APP_ENV;
+  const vercelEnv = env ? env.VERCEL_ENV : process.env.VERCEL_ENV;
+  const isStaging = appEnv === 'staging' || vercelEnv === 'preview';
 
   if (url) {
     if (url.includes('plumbing-qcommerce.onrender.com') && isStaging) {
