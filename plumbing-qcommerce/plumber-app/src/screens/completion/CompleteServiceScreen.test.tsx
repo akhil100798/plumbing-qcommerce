@@ -8,12 +8,18 @@ const mocks = vi.hoisted(() => ({
   completeService: vi.fn(),
   markCodCollected: vi.fn(),
   alert: vi.fn(),
+  platformOs: 'ios' as 'ios' | 'android' | 'web',
 }));
 
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Alert: { alert: mocks.alert },
-  Platform: { OS: 'ios', select: (obj: any) => obj.ios ?? obj.default },
+  Platform: {
+    get OS() {
+      return mocks.platformOs;
+    },
+    select: (obj: any) => obj[mocks.platformOs] ?? obj.default,
+  },
   SafeAreaView: 'SafeAreaView',
   ScrollView: 'ScrollView',
   StyleSheet: { create: (v: unknown) => v },
@@ -72,6 +78,8 @@ describe('CompleteServiceScreen COD cash collection', () => {
   });
 
   afterEach(() => {
+    mocks.platformOs = 'ios';
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -157,6 +165,101 @@ describe('CompleteServiceScreen COD cash collection', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
+    renderer.unmount();
+  });
+
+  it('transitions away from COD_PENDING and shows PAID confirmation on 200', async () => {
+    mocks.getJob
+      .mockResolvedValueOnce({ status: 'COD_PENDING', totalAmount: 850 })
+      .mockResolvedValueOnce({ status: 'PAID', totalAmount: 850 });
+    mocks.markCodCollected.mockResolvedValue({ status: 'COLLECTED_BY_PARTNER', amountGross: 850 });
+    mocks.alert.mockImplementation((_title: string, _msg: string, buttons: any[]) => {
+      const confirm = buttons?.find((b) => b.text === 'Confirm Collected');
+      confirm?.onPress?.();
+    });
+
+    let renderer: any;
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <CompleteServiceScreen route={{ params: { jobId: '104' } }} navigation={nav} />
+      );
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      renderer.root.findByProps({ testID: 'plumber-confirm-cod-btn' }).props.onPress();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const text = collectText(renderer.toJSON()).replace(/\s+/g, ' ');
+    expect(renderer.root.findAllByProps({ testID: 'plumber-confirm-cod-btn' })).toHaveLength(0);
+    expect(text).toContain('Order marked PAID');
+    expect(text).toContain('Server status: PAID');
+    renderer.unmount();
+  });
+
+  it('does not call markCodCollected when native Alert Cancel is tapped', async () => {
+    mocks.getJob.mockResolvedValue({ status: 'COD_PENDING', totalAmount: 500 });
+    mocks.alert.mockImplementation((_title: string, _msg: string, buttons: any[]) => {
+      const cancel = buttons?.find((b) => b.text === 'Cancel');
+      cancel?.onPress?.();
+    });
+
+    let renderer: any;
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <CompleteServiceScreen route={{ params: { jobId: '105' } }} navigation={nav} />
+      );
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      renderer.root.findByProps({ testID: 'plumber-confirm-cod-btn' }).props.onPress();
+      await Promise.resolve();
+    });
+
+    expect(mocks.markCodCollected).not.toHaveBeenCalled();
+    renderer.unmount();
+  });
+
+  it('uses window.confirm on web: Cancel skips call and OK invokes markCodCollected', async () => {
+    mocks.platformOs = 'web';
+    mocks.getJob.mockResolvedValue({ status: 'COD_PENDING', totalAmount: 600 });
+    mocks.markCodCollected.mockResolvedValue({ status: 'COLLECTED_BY_PARTNER' });
+
+    const confirmMock = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('window', { confirm: confirmMock });
+
+    let renderer: any;
+    await act(async () => {
+      renderer = TestRenderer.create(
+        <CompleteServiceScreen route={{ params: { jobId: '106' } }} navigation={nav} />
+      );
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      renderer.root.findByProps({ testID: 'plumber-confirm-cod-btn' }).props.onPress();
+      await Promise.resolve();
+    });
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(mocks.markCodCollected).not.toHaveBeenCalled();
+
+    await act(async () => {
+      renderer.root.findByProps({ testID: 'plumber-confirm-cod-btn' }).props.onPress();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(confirmMock).toHaveBeenCalledTimes(2);
+    expect(mocks.markCodCollected).toHaveBeenCalledWith(106);
     renderer.unmount();
   });
 });
