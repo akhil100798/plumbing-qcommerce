@@ -48,6 +48,14 @@ public class PaymentService {
             return failed("Payment amount does not match the order amount.");
         }
         if (order.getStatus() == OrderStatus.PAID) return failed("Order is already paid.");
+        boolean isCod = paymentGatewayAdapter instanceof CodPaymentGatewayAdapter
+                || "COD".equalsIgnoreCase(request.getPaymentMethodId());
+        if (isCod && order.getStatus() == OrderStatus.COD_PENDING) {
+            return PaymentResponse.builder()
+                    .status("COD_PENDING")
+                    .message("Cash on Delivery already selected. Awaiting partner cash confirmation.")
+                    .build();
+        }
         if (order.getStatus() != OrderStatus.COMPLETED && order.getStatus() != OrderStatus.CUSTOMER_CONFIRMED) {
             return failed("Order must be in COMPLETED or CUSTOMER_CONFIRMED status to accept payment.");
         }
@@ -74,6 +82,20 @@ public class PaymentService {
             operationService.markFailed(claimed.getId(), gatewayFailure.getMessage());
             log.warn("Gateway rejected payment operation {} for order {}", claimed.getId(), order.getId(), gatewayFailure);
             return failed("Payment gateway rejected the capture.");
+        }
+        if (isCod) {
+            try {
+                finalizationService.markCodPending(claimed.getId(), transactionId);
+                return PaymentResponse.builder()
+                        .transactionId(transactionId)
+                        .status("COD_PENDING")
+                        .message("Cash on Delivery selected. Waiting for partner to confirm cash collection.")
+                        .build();
+            } catch (Exception localFailure) {
+                operationService.markReconciliationRequired(claimed.getId(), localFailure.getMessage());
+                log.error("COD initiation operation {} requires reconciliation", claimed.getId(), localFailure);
+                return failed("COD selection could not be recorded; please contact support.");
+            }
         }
         try {
             finalizationService.finalizeCapture(claimed.getId(), transactionId);

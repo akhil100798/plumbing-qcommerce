@@ -14,6 +14,7 @@ public enum OrderStatus {
     WORK_RESUMED,
     CUSTOMER_CONFIRMED,
     COMPLETED,      // Work done, invoice generated
+    COD_PENDING,    // Customer selected Cash on Delivery; awaiting partner cash confirmation
     PAID,           // Payment successful
     CANCELLED       // Request cancelled by customer or system
 }
