@@ -332,6 +332,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
     paddingHorizontal: spacing.layout,
     paddingVertical: spacing.lg,
     justifyContent: 'center',

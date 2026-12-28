@@ -169,36 +169,40 @@ export function LoginScreen({ navigation }: Props) {
               style={styles.loginButton}
             />
 
-            {/* Social / Direct Login Options */}
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
+            {process.env.EXPO_PUBLIC_ENABLE_DEMO_LOGIN === 'true' && (
+              <>
+                {/* Social / Direct Login Options (dev/demo builds only) */}
+                <View style={styles.dividerRow}>
+                  <View style={styles.dividerLine} />
+                  <Text style={styles.dividerText}>or continue with</Text>
+                  <View style={styles.dividerLine} />
+                </View>
 
-            <View style={styles.socialRow}>
-              <TouchableOpacity
-                style={styles.socialBtn}
-                onPress={() => {
-                  setEmail('store@fixkart.com');
-                  setPassword('Partner@123');
-                }}
-              >
-                <StoreIcon name="google" size={18} />
-                <Text style={styles.socialBtnText}>Google</Text>
-              </TouchableOpacity>
+                <View style={styles.socialRow}>
+                  <TouchableOpacity
+                    style={styles.socialBtn}
+                    onPress={() => {
+                      setEmail('store@fixkart.com');
+                      setPassword('Partner@123');
+                    }}
+                  >
+                    <StoreIcon name="google" size={18} />
+                    <Text style={styles.socialBtnText}>Google</Text>
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.socialBtn}
-                onPress={() => {
-                  setEmail('sharma.hardware@fixkart.com');
-                  setPassword('StorePass123!');
-                }}
-              >
-                <StoreIcon name="phone" size={18} color={colors.primary} />
-                <Text style={styles.socialBtnText}>Demo Store</Text>
-              </TouchableOpacity>
-            </View>
+                  <TouchableOpacity
+                    style={styles.socialBtn}
+                    onPress={() => {
+                      setEmail('sharma.hardware@fixkart.com');
+                      setPassword('StorePass123!');
+                    }}
+                  >
+                    <StoreIcon name="phone" size={18} color={colors.primary} />
+                    <Text style={styles.socialBtnText}>Demo Store</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
 
           {/* Footer Register Link */}
@@ -225,6 +229,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
