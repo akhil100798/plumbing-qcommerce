@@ -1,14 +1,19 @@
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'test' && process.env.DOTENV_CONFIG_PATH !== 'none') {
+    require('dotenv').config();
+}
 const { Kafka } = require('kafkajs');
 const { findNearbyDeliveryPartners } = require('./deliveryService');
 
-const kafka = new Kafka({
-    clientId: 'edge-gateway',
-    brokers: [process.env.KAFKA_BROKER || 'localhost:9092']
-});
+const KAFKA_BROKER = (process.env.KAFKA_BROKER || '').trim();
+const kafka = KAFKA_BROKER
+    ? new Kafka({
+        clientId: 'edge-gateway',
+        brokers: KAFKA_BROKER.split(',').map(b => b.trim()).filter(Boolean)
+    })
+    : null;
 
-const consumer = kafka.consumer({ groupId: 'edge-websocket-group' });
-const producer = kafka.producer();
+const consumer = kafka ? kafka.consumer({ groupId: 'edge-websocket-group' }) : null;
+const producer = kafka ? kafka.producer() : null;
 
 async function processWithRetryAndDlq({
     topic,
@@ -80,10 +85,14 @@ async function dispatchDeliveryPartners(io, data) {
 }
 
 async function connectKafka(io) {
+    if (!kafka || !consumer) {
+        console.log('[KAFKA] Disabled (KAFKA_BROKER not configured).');
+        return;
+    }
     try {
         await consumer.connect();
         await producer.connect().catch(err => console.warn('[KAFKA] DLQ producer unavailable:', err.message));
-        console.log(`Kafka Consumer connected to ${process.env.KAFKA_BROKER || 'localhost:9092'}`);
+        console.log(`Kafka Consumer connected to ${KAFKA_BROKER}`);
 
         await consumer.subscribe({ topic: 'order-accepted', fromBeginning: false });
         await consumer.subscribe({ topic: 'order-confirmed', fromBeginning: false });
