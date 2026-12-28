@@ -24,6 +24,7 @@ interface ServiceOrderSummary {
   description?: string;
   status: string;
   totalAmount?: number | null;
+  amount?: number | null;
 }
 
 type Props = BottomTabScreenProps<MainTabParamList, 'Jobs'>;
@@ -100,7 +101,7 @@ export function JobsScreen(_: Props) {
                 <View style={styles.cardMeta}>
                   <Text style={styles.jobId}>#{targetJobId || 'JOB'}</Text>
                   <Text style={styles.cardTitle}>{item.description || 'Plumbing Service'}</Text>
-                  <Text style={styles.amount}>₹{Number(item.totalAmount ?? 0).toFixed(0)}</Text>
+                  <Text style={styles.amount}>₹{Number(item.totalAmount ?? item.amount ?? 0).toFixed(0)}</Text>
                 </View>
               </View>
 
