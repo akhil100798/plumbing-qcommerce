@@ -56,12 +56,12 @@ class AdminApiFallbackSecurityTest {
     }
 
     @Test
-    void storeManagerStillCanAccessAdminAccessProbe() throws Exception {
+    void storeManagerCannotAccessAdminAccessProbe() throws Exception {
         User storeManager = saveUser("store-manager-rbac@fallback.test", Role.STORE_MANAGER);
 
         mvc.perform(get("/api/v1/admin/rbac/me")
                         .header("Authorization", bearer(storeManager)))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
     }
 
     @Test
