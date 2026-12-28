@@ -41,7 +41,7 @@ const mapServiceOrderToActiveJob = (order: any, status?: ActiveJob['status']): A
       mappedStatus = order.arrivedAt != null ? 'reached' : 'accepted';
     } else if (order.status === 'IN_PROGRESS' || order.status === 'COMBINED_ORDER') {
       mappedStatus = 'started';
-    } else if (order.status === 'COMPLETED' || order.status === 'PAID') {
+    } else if (order.status === 'COMPLETED' || order.status === 'COD_PENDING' || order.status === 'PAID') {
       mappedStatus = 'completed';
     }
   } else if (status === 'accepted' && order.arrivedAt != null) {
@@ -184,7 +184,8 @@ export const jobService = {
           order.status === 'PRODUCTS_COLLECTED' ||
           order.status === 'RETURNING_TO_CUSTOMER' ||
           order.status === 'WORK_RESUMED' ||
-          order.status === 'COMPLETED'
+          order.status === 'COMPLETED' ||
+          order.status === 'COD_PENDING'
       );
       if (!activeOrder) return null;
       return mapServiceOrderToActiveJob(activeOrder);

@@ -15,6 +15,7 @@ import { PrimaryButton } from '../components/common/PrimaryButton';
 import { colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import { OrderRepository } from '../services/orders/orderRepository';
+import { apiClient } from '../services/apiClient';
 import { SvgNavigationArrowLeft } from '../assets/svg';
 
 type Props = StackScreenProps<AppStackParamList, 'OrderDetails'>;
@@ -24,6 +25,24 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<any>(null);
   const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [initiatingCod, setInitiatingCod] = useState(false);
+
+  const handlePayCod = async () => {
+    if (!order?.id || initiatingCod) return;
+    setInitiatingCod(true);
+    setFeedbackMessage('');
+    try {
+      await apiClient.post('/payments/initiate', { orderId: order.id, method: 'COD' });
+      const refreshed = await OrderRepository.getServiceOrderById(order.id);
+      setOrder(refreshed);
+      setFeedbackMessage('Cash on Delivery selected. Pay your partner upon completion.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Unable to select Cash on Delivery.';
+      setFeedbackMessage(msg);
+    } finally {
+      setInitiatingCod(false);
+    }
+  };
 
   useEffect(() => {
     const fetchOrderDetails = async () => {
@@ -188,19 +207,19 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
                     {Number(order.baseCharge) > 0 ? `₹${order.baseCharge}` : 'Quote pending'}
                   </Text>
                 </View>
-                {order.laborCharge && (
+                {Number(order.laborCharge) > 0 && (
                   <View style={styles.billRow}>
                     <Text style={styles.billLabel}>Labor Charge</Text>
                     <Text style={styles.billValue}>₹{order.laborCharge}</Text>
                   </View>
                 )}
-                {order.partsCharge && (
+                {Number(order.partsCharge) > 0 && (
                   <View style={styles.billRow}>
                     <Text style={styles.billLabel}>Parts Charge</Text>
                     <Text style={styles.billValue}>₹{order.partsCharge}</Text>
                   </View>
                 )}
-                {order.platformFee && (
+                {Number(order.platformFee) > 0 && (
                   <View style={styles.billRow}>
                     <Text style={styles.billLabel}>Platform Fee</Text>
                     <Text style={styles.billValue}>₹{order.platformFee}</Text>
@@ -217,6 +236,15 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View style={styles.footer}>
+        {!isProduct && status === 'COMPLETED' ? (
+          <PrimaryButton
+            title={initiatingCod ? 'Processing…' : 'Pay Cash on Delivery'}
+            onPress={() => void handlePayCod()}
+            loading={initiatingCod}
+            disabled={initiatingCod}
+            style={[styles.actionBtn, { marginBottom: spacing.sm }]}
+          />
+        ) : null}
         <PrimaryButton
           title={status === 'CANCELLED' ? 'Reorder Items' : 'Get Help / Support'}
           onPress={() => setFeedbackMessage(
