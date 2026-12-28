@@ -53,10 +53,14 @@ services:
         sync: false
       - key: APP_PHOTOS_FAIL_IF_MISSING_PROVIDER
         value: true
+      - key: R2_ACCOUNT_ID
+        sync: false
       - key: R2_ENDPOINT
         sync: false
-      - key: R2_BUCKET
+      - key: R2_BUCKET_NAME
         sync: false
+      - key: R2_REGION
+        value: auto
       - key: R2_ACCESS_KEY_ID
         sync: false
       - key: R2_SECRET_ACCESS_KEY

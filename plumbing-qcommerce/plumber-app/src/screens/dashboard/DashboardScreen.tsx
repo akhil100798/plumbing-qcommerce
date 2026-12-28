@@ -40,6 +40,7 @@ export function DashboardScreen({ navigation }: Props) {
   const [dashboard, setDashboard] = useState<PlumberDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
 
   const load = useCallback(async () => {
@@ -61,13 +62,16 @@ export function DashboardScreen({ navigation }: Props) {
   }, [load]);
 
   const updateAvailability = async (availability: boolean) => {
+    setAvailabilityError(null);
     dispatch(setAvailability(availability));
     try {
       await profileService.updateAvailability(availability);
       await load();
     } catch (updateError) {
       dispatch(setAvailability(!availability));
-      Alert.alert('Availability not updated', updateError instanceof Error ? updateError.message : 'Please retry.');
+      const msg = updateError instanceof Error ? updateError.message : 'Availability not updated. Please retry.';
+      setAvailabilityError(msg);
+      Alert.alert('Availability not updated', msg);
     }
   };
 
@@ -111,13 +115,12 @@ export function DashboardScreen({ navigation }: Props) {
 
   if (!dashboard) return null;
 
-  const name = dashboard.name || plumber?.fullName || 'Ramesh Kumar';
-  const rating = dashboard.rating == null ? '4.8' : dashboard.rating.toFixed(1);
+  const name = dashboard.name || plumber?.fullName || 'Partner';
+  const rating = dashboard.rating == null ? '—' : dashboard.rating.toFixed(1);
   const upcoming = dashboard.upcomingJob;
-  const isAssignedPending = Boolean(upcoming || dashboard.assignedJobs > 0 || dashboard.activeJobs > 0);
-  const upcomingId = upcoming?.id || 10;
-  const todayEarnings = dashboard.todayEarnings || 2450;
-  const jobsCount = dashboard.completedJobs || 4;
+  const upcomingId = upcoming?.id;
+  const todayEarnings = dashboard.todayEarnings ?? 0;
+  const jobsCount = dashboard.completedJobs ?? 0;
 
   return (
     <ScreenWrapper safeAreaStyle={{ backgroundColor: '#FFFFFF' }}>
@@ -139,10 +142,15 @@ export function DashboardScreen({ navigation }: Props) {
               onValueChange={updateAvailability}
               trackColor={{ false: '#CBD5E1', true: '#10B981' }}
               thumbColor="#FFFFFF"
-              style={{ minHeight: 44, minWidth: 44 }}
             />
           </View>
         </View>
+
+        {availabilityError ? (
+          <View style={{ backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12 }}>
+            <Text style={{ color: '#B91C1C', fontSize: 12, fontWeight: '600' }}>{availabilityError}</Text>
+          </View>
+        ) : null}
 
         {/* Primary Earnings Card (Stitch Blue Gradient) */}
         <TouchableOpacity
@@ -185,7 +193,7 @@ export function DashboardScreen({ navigation }: Props) {
           {/* Assigned */}
           <View style={styles.statBox}>
             <View style={[styles.statBadge, { backgroundColor: '#ECFDF5' }]}>
-              <Text style={[styles.statBadgeText, { color: '#009B45' }]}>{dashboard.assignedJobs || 4}</Text>
+              <Text style={[styles.statBadgeText, { color: '#009B45' }]}>{dashboard.assignedJobs ?? 0}</Text>
             </View>
             <Text style={styles.statLabel}>Assigned</Text>
           </View>
@@ -193,7 +201,7 @@ export function DashboardScreen({ navigation }: Props) {
           {/* Completed */}
           <View style={styles.statBox}>
             <View style={[styles.statBadge, { backgroundColor: '#EFF6FF' }]}>
-              <Text style={[styles.statBadgeText, { color: '#2563EB' }]}>{dashboard.completedJobs || 2}</Text>
+              <Text style={[styles.statBadgeText, { color: '#2563EB' }]}>{dashboard.completedJobs ?? 0}</Text>
             </View>
             <Text style={styles.statLabel}>Completed</Text>
           </View>
@@ -201,7 +209,7 @@ export function DashboardScreen({ navigation }: Props) {
           {/* Cancelled */}
           <View style={styles.statBox}>
             <View style={[styles.statBadge, { backgroundColor: '#FEE2E2' }]}>
-              <Text style={[styles.statBadgeText, { color: '#EF4444' }]}>{dashboard.cancelledJobs || 1}</Text>
+              <Text style={[styles.statBadgeText, { color: '#EF4444' }]}>{dashboard.cancelledJobs ?? 0}</Text>
             </View>
             <Text style={styles.statLabel}>Cancelled</Text>
           </View>
@@ -212,43 +220,55 @@ export function DashboardScreen({ navigation }: Props) {
           <Text style={styles.sectionTitle}>Upcoming Job</Text>
         </View>
 
-        <View style={styles.jobCard}>
-          <View style={styles.jobCardHeader}>
-            <View style={styles.jobIdBadge}>
-              <Text style={styles.jobIdText}>#{upcoming?.id ? `JKA${upcoming.id}` : 'JKA3215'}</Text>
+        {upcoming ? (
+          <View style={styles.jobCard}>
+            <View style={styles.jobCardHeader}>
+              <View style={styles.jobIdBadge}>
+                <Text style={styles.jobIdText}>#{`SO-${upcoming.id}`}</Text>
+              </View>
+              <Text style={styles.jobAmount}>
+                {upcoming.estimatedAmount != null ? money(upcoming.estimatedAmount) : 'Quote pending'}
+              </Text>
             </View>
-            <Text style={styles.jobAmount}>{money(upcoming?.estimatedAmount || 450)}</Text>
-          </View>
 
-          <View style={styles.jobCardBody}>
-            <Text style={styles.jobTitle}>{upcoming?.title || 'Bathroom Pipe Leakage'}</Text>
-            <View style={styles.jobMetaRow}>
-              <SvgStatusClock width={14} height={14} stroke="#94A3B8" fill="none" />
-              <Text style={styles.jobMetaText}>10:30 AM</Text>
-              <Text style={styles.metaDot}>•</Text>
-              <SvgStatusLocationPin width={14} height={14} stroke="#94A3B8" fill="none" />
-              <Text style={styles.jobMetaText}>{upcoming?.address ? '2.1 km' : '2.1 km'}</Text>
+            <View style={styles.jobCardBody}>
+              <Text style={styles.jobTitle}>{upcoming.title || 'Service job'}</Text>
+              {upcoming.address ? (
+                <View style={styles.jobMetaRow}>
+                  <SvgStatusLocationPin width={14} height={14} stroke="#94A3B8" fill="none" />
+                  <Text style={styles.jobMetaText}>{upcoming.address}</Text>
+                </View>
+              ) : null}
             </View>
-          </View>
 
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.navigateButton}
-            onPress={() => {
-              if (isAssignedPending) {
-                handleAcceptJob(upcomingId);
-              } else {
-                navigation.navigate('Main', { screen: 'Jobs' });
-              }
-            }}
-            disabled={accepting}
-          >
-            <SvgActionNavigate width={16} height={16} fill="#FFFFFF" style={{ transform: [{ rotate: '-45deg' }] }} />
-            <Text style={styles.navigateButtonText}>
-              {accepting ? 'Accepting…' : 'Navigate'}
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.navigateButton}
+              onPress={() => {
+                if (upcomingId != null) {
+                  handleAcceptJob(upcomingId);
+                } else {
+                  navigation.navigate('Main', { screen: 'Jobs' });
+                }
+              }}
+              disabled={accepting}
+            >
+              <SvgActionNavigate width={16} height={16} fill="#FFFFFF" style={{ transform: [{ rotate: '-45deg' }] }} />
+              <Text style={styles.navigateButtonText}>
+                {accepting ? 'Accepting…' : 'Open Job'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={[styles.jobCard, { alignItems: 'center', paddingVertical: 24 }]}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: '#334155', marginBottom: 4 }}>
+              No upcoming job assigned
             </Text>
-          </TouchableOpacity>
-        </View>
+            <Text style={{ fontSize: 12, color: '#64748B', textAlign: 'center' }}>
+              New service requests will appear here once assigned.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </ScreenWrapper>
   );

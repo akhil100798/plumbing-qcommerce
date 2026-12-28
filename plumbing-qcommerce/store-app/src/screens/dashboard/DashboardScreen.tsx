@@ -32,6 +32,7 @@ export const DashboardScreen = () => {
   const { todayRevenue, orderSummary, error } = useAppSelector((state) => state.dashboard);
   const user = useAppSelector((state) => state.auth.storeUser);
   const [matRequests, setMatRequests] = React.useState<MaterialRequest[]>([]);
+  const [lowStockItems, setLowStockItems] = React.useState<any[]>([]);
   const [actionBusy, setActionBusy] = React.useState(false);
 
   const loadDashboardData = async () => {
@@ -44,6 +45,7 @@ export const DashboardScreen = () => {
       const readyCount = orders.filter((o) => o.status === 'READY_FOR_PICKUP' || o.status === 'PACKED').length;
       const deliveredCount = orders.filter((o) => o.status === 'DELIVERED').length;
       const lowStock = await inventoryService.getLowStock();
+      setLowStockItems(Array.isArray(lowStock) ? lowStock : []);
 
       try {
         const reqs = await materialRequestService.getMaterialRequests();
@@ -382,24 +384,36 @@ export const DashboardScreen = () => {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.lowStockRowCard}>
-          <View style={styles.lowStockLeft}>
-            <View style={styles.productThumbBox}>
-              <StoreIcon name="pvc-elbow" size={28} color={colors.primary} />
+        {lowStockItems.length > 0 ? (
+          <View style={styles.lowStockRowCard}>
+            <View style={styles.lowStockLeft}>
+              <View style={styles.productThumbBox}>
+                <StoreIcon name="pvc-elbow" size={28} color={colors.primary} />
+              </View>
+              <View style={styles.productInfoCol}>
+                <Text style={styles.productNameText}>
+                  {lowStockItems[0]?.product?.name || lowStockItems[0]?.name || 'Low stock item'}
+                </Text>
+                <Text style={styles.productCriticalQty}>
+                  Only {lowStockItems[0]?.quantity ?? lowStockItems[0]?.availableQuantity ?? 0} left in stock!
+                </Text>
+              </View>
             </View>
-            <View style={styles.productInfoCol}>
-              <Text style={styles.productNameText}>PVC Elbow 1/2 Inch</Text>
-              <Text style={styles.productCriticalQty}>Only 3 left in stock!</Text>
-            </View>
-          </View>
 
-          <TouchableOpacity
-            style={styles.reorderBtn}
-            onPress={() => Alert.alert('Reorder Request', 'Stock replenishment request generated for PVC Elbow 1/2 Inch.')}
-          >
-            <Text style={styles.reorderBtnText}>Reorder</Text>
-          </TouchableOpacity>
-        </View>
+            <TouchableOpacity
+              style={styles.reorderBtn}
+              onPress={() => navigation.navigate('LowStockAlert')}
+            >
+              <Text style={styles.reorderBtnText}>View</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={[styles.lowStockRowCard, { justifyContent: 'center', paddingVertical: 18 }]}>
+            <Text style={{ fontSize: typography.fontSize.xs, color: colors.textSecondary, fontWeight: typography.fontWeight.medium }}>
+              No low stock alerts right now.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </ScreenWrapper>
   );
@@ -456,7 +470,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: spacing.layout,
-    paddingBottom: spacing.huge,
+    paddingBottom: 96,
   },
   syncErrorBanner: {
     backgroundColor: '#FDEBEC',

@@ -207,7 +207,7 @@ export function HomeScreen({ navigation }: any) {
     }
 
     StoreRepository.getAllStores()
-      .then(data => setNearbyStores(data.filter(s => s.active)))
+      .then(data => setNearbyStores(data.filter(s => s.active !== false)))
       .catch(err => console.log('Failed to fetch stores:', err));
   }, [token]);
 

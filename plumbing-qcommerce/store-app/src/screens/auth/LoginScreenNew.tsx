@@ -166,7 +166,7 @@ export function LoginScreen({ navigation }: Props) {
             {errorMessage ? (
               <Text
                 accessibilityRole="alert"
-                style={{ color: colors.danger, fontSize: typography.fontSize.xs, fontWeight: typography.fontWeight.medium, marginBottom: spacing.sm }}
+                style={{ color: '#B91C1C', fontSize: typography.fontSize.xs, fontWeight: typography.fontWeight.medium, marginBottom: spacing.sm }}
               >
                 {errorMessage}
               </Text>
