@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -44,6 +46,8 @@ export function CompleteServiceScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [confirmingCod, setConfirmingCod] = useState(false);
   const [photoAttached, setPhotoAttached] = useState(false);
   const [attachingPhoto, setAttachingPhoto] = useState(false);
 
@@ -155,10 +159,41 @@ export function CompleteServiceScreen({ route, navigation }: any) {
     }
   };
 
-  const completed = status === 'COMPLETED' || status === 'CUSTOMER_CONFIRMED';
+  const completed = status === 'COMPLETED' || status === 'CUSTOMER_CONFIRMED' || status === 'COD_PENDING' || status === 'PAID';
+  const isCodPending = status === 'COD_PENDING';
   const canComplete = !completed && (status === 'IN_PROGRESS' || status === 'COMBINED_ORDER' || status === 'WORK_RESUMED' || status === 'PRODUCTS_COLLECTED' || status === 'RETURNING_TO_CUSTOMER' || quoteApproved);
 
-  const displayAmount = amount != null ? amount : 650;
+  const displayAmount = amount != null ? amount : 0;
+
+  const submitCodCollected = async () => {
+    setConfirmingCod(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      await jobService.markCodCollected(orderId);
+      setStatus('PAID');
+      setSuccessMessage(`Cash collection of ₹${displayAmount} confirmed. Order marked PAID.`);
+      await refresh(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Failed to confirm COD cash collection.');
+    } finally {
+      setConfirmingCod(false);
+    }
+  };
+
+  const handleConfirmCodCollected = () => {
+    const promptText = `Confirm you received ₹${displayAmount} in cash for Order #${orderId}?`;
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      if (window.confirm(promptText)) {
+        void submitCodCollected();
+      }
+      return;
+    }
+    Alert.alert('Confirm Cash Collected', promptText, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Confirm Collected', onPress: () => void submitCodCollected() },
+    ]);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -247,13 +282,29 @@ export function CompleteServiceScreen({ route, navigation }: any) {
             />
           ) : null}
 
+          {successMessage ? (
+            <View style={styles.photoAttachedNotice}>
+              <SvgActionCheck width={14} height={14} fill="#059669" />
+              <Text style={styles.photoAttachedText}>{successMessage}</Text>
+            </View>
+          ) : null}
+
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
         </View>
       </ScrollView>
 
-      {/* Stitch Fixed Bottom Button: "Complete & Finish" */}
+      {/* Stitch Fixed Bottom Button */}
       <View style={styles.footer}>
-        {!completed ? (
+        {isCodPending ? (
+          <PrimaryButton
+            testID="plumber-confirm-cod-btn"
+            title="Confirm Cash Collected"
+            onPress={handleConfirmCodCollected}
+            loading={confirmingCod}
+            disabled={confirmingCod || !Number.isSafeInteger(orderId) || orderId <= 0}
+            variant="green"
+          />
+        ) : !completed ? (
           <PrimaryButton
             testID="plumber-complete-service-btn"
             title="Complete & Finish"

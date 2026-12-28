@@ -8,13 +8,18 @@ import {
   SafeAreaView,
   StatusBar,
   ActivityIndicator,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { AppStackParamList } from '../../types/navigation';
 import { materialRequestService } from '../../services/orders/materialRequestService';
+import { ordersService } from '../../services/orders/ordersService';
 import { MaterialRequest } from '../../types';
 import { StoreIcon } from '../../components/common/StoreIcon';
 import { colors, borderRadius, spacing, typography } from '../../theme';
+
+const REJECT_REASONS = ['Out of stock', 'Store closing', 'Item damaged'];
 
 const tabs = [
   { key: 'all', label: 'All' },
@@ -38,6 +43,30 @@ export function MaterialRequestsScreen() {
   const [requests, setRequests] = useState<MaterialRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [rejectTargetId, setRejectTargetId] = useState<number | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectError, setRejectError] = useState<string | null>(null);
+
+  const handleConfirmReject = async () => {
+    if (rejectTargetId == null) return;
+    if (!rejectReason.trim()) {
+      setRejectError('Please select or enter a rejection reason.');
+      return;
+    }
+    setRejecting(true);
+    setRejectError(null);
+    try {
+      await ordersService.rejectOrder(rejectTargetId, rejectReason.trim());
+      setRejectTargetId(null);
+      setRejectReason('');
+      await loadRequests(true);
+    } catch (err: any) {
+      setRejectError(err?.message || 'Could not reject order. Please try again.');
+    } finally {
+      setRejecting(false);
+    }
+  };
 
   const loadRequests = useCallback(async (isInitial = false) => {
     if (isInitial) setLoading(true);
@@ -224,6 +253,29 @@ export function MaterialRequestsScreen() {
                   <Text style={styles.plumberNameText}>
                     Plumber: {item.plumberName || 'Assigned Technician'}
                   </Text>
+                  {item.status === 'PENDING' && item.id != null ? (
+                    <TouchableOpacity
+                      testID={`store-reject-btn-${item.id}`}
+                      onPress={() => {
+                        setRejectError(null);
+                        setRejectReason('');
+                        setRejectTargetId(Number(item.id));
+                      }}
+                      style={{
+                        marginLeft: 'auto',
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 6,
+                        backgroundColor: '#FEF2F2',
+                        borderWidth: 1,
+                        borderColor: '#FECACA',
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: colors.error }}>
+                        Reject
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               </TouchableOpacity>
             );
@@ -240,6 +292,86 @@ export function MaterialRequestsScreen() {
           }
         />
       )}
+
+      <Modal visible={rejectTargetId !== null} transparent animationType="fade">
+        <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View style={{ width: '100%', maxWidth: 400, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 20 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 6 }}>
+              Reject Order #{rejectTargetId}
+            </Text>
+            <Text style={{ fontSize: 12, color: colors.textSecondary, marginBottom: 12 }}>
+              Select or enter a required reason so stock is released and the job can be rerouted.
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              {REJECT_REASONS.map((chip) => {
+                const active = rejectReason === chip;
+                return (
+                  <TouchableOpacity
+                    key={chip}
+                    onPress={() => { setRejectReason(chip); setRejectError(null); }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 16,
+                      backgroundColor: active ? '#FEE2E2' : '#F1F5F9',
+                      borderWidth: 1,
+                      borderColor: active ? colors.error : '#E2E8F0',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: active ? colors.error : colors.textPrimary }}>
+                      {chip}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <TextInput
+              placeholder="Custom rejection reason..."
+              placeholderTextColor={colors.textMuted}
+              value={rejectReason}
+              onChangeText={(val) => { setRejectReason(val); setRejectError(null); }}
+              multiline
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 10,
+                padding: 10,
+                minHeight: 68,
+                color: colors.textPrimary,
+                marginBottom: 10,
+              }}
+            />
+            {rejectError ? (
+              <Text accessibilityRole="alert" style={{ fontSize: 12, color: colors.error, marginBottom: 10 }}>
+                {rejectError}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10 }}>
+              <TouchableOpacity
+                disabled={rejecting}
+                onPress={() => { setRejectTargetId(null); setRejectError(null); }}
+                style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: '#F1F5F9' }}
+              >
+                <Text style={{ fontWeight: '600', color: colors.textPrimary }}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                disabled={rejecting || !rejectReason.trim()}
+                onPress={() => void handleConfirmReject()}
+                style={{
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  borderRadius: 8,
+                  backgroundColor: !rejectReason.trim() || rejecting ? '#FCA5A5' : colors.error,
+                }}
+              >
+                <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>
+                  {rejecting ? 'Rejecting...' : 'Confirm Reject'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

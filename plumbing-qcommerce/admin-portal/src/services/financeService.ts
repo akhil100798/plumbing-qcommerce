@@ -25,3 +25,26 @@ export const listRefunds = (query: {status?: string; search?: string; fromDate?:
 export const approveRefund = (refundId: number, note: string) => apiRequest<RefundSummary>(`/api/v1/admin/finance/refunds/${refundId}/approve`, { method: "PATCH", body: { note } });
 export const rejectRefund = (refundId: number, note: string) => apiRequest<RefundSummary>(`/api/v1/admin/finance/refunds/${refundId}/reject`, { method: "PATCH", body: { note } });
 export const getCommissionReport = (fromDate?: string, toDate?: string) => apiRequest<CommissionReportResponse>(`/api/v1/admin/finance/commission-report${qs({fromDate, toDate})}`);
+
+export type PartnerCashLedgerStatus = "COLLECTED_BY_PARTNER" | "REMITTED" | "ADJUSTED";
+export interface PartnerCashLedgerEntry {
+  id: number;
+  partnerId: number;
+  serviceOrderId: number;
+  amountGross: number;
+  commissionAmount: number;
+  netOwedToPlatform: number;
+  status: PartnerCashLedgerStatus;
+  collectedAt?: string | null;
+  remittedAt?: string | null;
+  notes?: string | null;
+}
+
+export const listCodLedger = (status?: PartnerCashLedgerStatus) =>
+  apiRequest<PartnerCashLedgerEntry[]>(`/api/v1/admin/finance/cod-ledger${qs({ status })}`);
+
+export const remitCodLedgerEntry = (id: number, notes?: string) =>
+  apiRequest<PartnerCashLedgerEntry>(`/api/v1/admin/finance/cod-ledger/${id}/remit`, {
+    method: "POST",
+    body: { notes: notes?.trim() || undefined },
+  });

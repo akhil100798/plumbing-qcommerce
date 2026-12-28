@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   Award,
+  Banknote,
   BarChart3,
   Bell,
   Boxes,
@@ -77,6 +78,7 @@ const financeItems: LinkItem[] = [
   { label: "Delivery Payouts", href: "/finance/payouts/delivery-partners", icon: Truck },
   { label: "Refunds", href: "/finance/refunds", icon: RotateCcw },
   { label: "Commission Report", href: "/finance/commission-report", icon: BarChart3 },
+  { label: "COD Ledger", href: "/finance/cod-ledger", icon: Banknote },
 ];
 
 const supportItems: LinkItem[] = [

@@ -94,18 +94,20 @@ export const ordersService = {
     }
   },
 
-  rejectOrder: async (orderId: number): Promise<Order> => {
-    if (!canUseDevMockFallbacks()) {
-      throw createUnsupportedBackendError('Store order rejection');
+  rejectOrder: async (orderId: number, reason: string): Promise<Order> => {
+    const trimmedReason = (reason || '').trim();
+    if (!trimmedReason) {
+      throw new Error('A rejection reason is required.');
     }
-
-    warnUsingDevMockFallback(`Store reject order ${orderId}`, new Error('Store order rejection'));
-    const idx = localOrders.findIndex((order) => order.id === orderId);
-    if (idx !== -1) {
-      localOrders[idx] = { ...localOrders[idx], status: 'CANCELLED' };
-      return localOrders[idx];
+    try {
+      const response = await apiClient.post(`/store/orders/${orderId}/reject`, {
+        reason: trimmedReason,
+      });
+      return mapApiOrderToOrder(response.data);
+    } catch (e: any) {
+      const serverMsg = e?.response?.data?.message || e?.response?.data?.error;
+      throw new Error(serverMsg || e?.message || `Failed to reject order ${orderId}.`);
     }
-    throw new Error('Order not found');
   },
 
   markPacking: async (orderId: number, storeId?: number): Promise<Order> => {
