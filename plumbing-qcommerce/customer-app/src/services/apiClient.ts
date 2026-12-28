@@ -117,7 +117,13 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (error.response?.status === 401 && !originalRequest._retry && originalRequest.url !== '/auth/refresh') {
+    const isAuthAttempt =
+      originalRequest.url === '/auth/refresh' ||
+      originalRequest.url === '/auth/login' ||
+      originalRequest.url === '/auth/register' ||
+      originalRequest.url === '/auth/google';
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthAttempt) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });

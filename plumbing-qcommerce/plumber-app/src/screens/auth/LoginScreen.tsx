@@ -93,7 +93,7 @@ export function LoginScreen({ navigation }: Props) {
           <View style={styles.tabContainer}>
             <TouchableOpacity
               style={[styles.tabButton, activeTab === 'mobile' && styles.tabButtonActive]}
-              onPress={() => setActiveTab('mobile')}
+              onPress={() => { setErrorMessage(''); setActiveTab('mobile'); }}
             >
               <Text style={[styles.tabText, activeTab === 'mobile' && styles.tabTextActive]}>
                 Mobile
@@ -101,7 +101,7 @@ export function LoginScreen({ navigation }: Props) {
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.tabButton, activeTab === 'email' && styles.tabButtonActive]}
-              onPress={() => setActiveTab('email')}
+              onPress={() => { setErrorMessage(''); setActiveTab('email'); }}
             >
               <Text style={[styles.tabText, activeTab === 'email' && styles.tabTextActive]}>
                 Email

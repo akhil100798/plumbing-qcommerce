@@ -20,22 +20,24 @@ export function RegisterScreen({ navigation }: Props) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const register = async () => {
+    setErrorMessage('');
     if (!fullName.trim() || !email.trim() || !phone.trim() || !password || !confirmPassword) {
-      Alert.alert('Validation Error', 'Complete every field.');
+      setErrorMessage('Complete every field.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert('Validation Error', 'Enter a valid email address.');
+      setErrorMessage('Enter a valid email address.');
       return;
     }
     if (!/^[6-9]\d{9}$/.test(phone)) {
-      Alert.alert('Validation Error', 'Enter a valid 10-digit Indian mobile number.');
+      setErrorMessage('Enter a valid 10-digit Indian mobile number.');
       return;
     }
     if (password.length < 8 || password !== confirmPassword) {
-      Alert.alert('Validation Error', password.length < 8 ? 'Password must be at least 8 characters.' : 'Passwords do not match.');
+      setErrorMessage(password.length < 8 ? 'Password must be at least 8 characters.' : 'Passwords do not match.');
       return;
     }
 
@@ -53,7 +55,7 @@ export function RegisterScreen({ navigation }: Props) {
       navigation.replace('Main' as any);
     } catch (error: any) {
       dispatch(authFailure(error.message || 'Registration failed'));
-      Alert.alert('Registration Failed', error.message || 'Registration failed.');
+      setErrorMessage(error.message || 'Registration failed.');
     } finally {
       setLoading(false);
     }
@@ -71,6 +73,7 @@ export function RegisterScreen({ navigation }: Props) {
             <Field label="Mobile number" value={phone} onChangeText={(v: string) => setPhone(v.replace(/\D/g, '').slice(0, 10))} keyboardType="phone-pad" />
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
             <Field label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
+            {errorMessage ? <Text accessibilityRole="alert" style={styles.errorText}>{errorMessage}</Text> : null}
             <PrimaryButton title="Create Plumber Account" onPress={register} loading={loading} style={styles.button} />
             <TouchableOpacity onPress={() => navigation.navigate('Login')}><Text style={styles.link}>Already registered? Log in</Text></TouchableOpacity>
           </View>
@@ -85,9 +88,10 @@ function Field(props: any) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 }, content: { flexGrow: 1, padding: spacing.lg, justifyContent: 'center' },
+  flex: { flex: 1 }, content: { flexGrow: 1, width: '100%', maxWidth: 440, alignSelf: 'center', padding: spacing.lg, justifyContent: 'center' },
   title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary }, subtitle: { marginTop: 8, marginBottom: 20, color: colors.textSecondary },
   card: { backgroundColor: colors.surface, borderRadius: 16, padding: spacing.lg }, field: { marginBottom: 14 },
   label: { color: colors.textPrimary, fontWeight: '600', marginBottom: 6 }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, height: 48, color: colors.textPrimary },
+  errorText: { color: '#DC2626', fontSize: 13, fontWeight: '500', marginBottom: 8 },
   button: { marginTop: 8 }, link: { color: colors.primary, textAlign: 'center', marginTop: 18, fontWeight: '600' },
 });

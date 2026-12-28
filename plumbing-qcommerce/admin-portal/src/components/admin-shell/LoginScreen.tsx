@@ -102,15 +102,15 @@ export default function LoginScreen() {
             <Wrench size={22} strokeWidth={2.5} />
           </div>
           <div>
-            <h1 className="login-title">PlumbCommerce</h1>
+            <h1 className="login-title">FixKart</h1>
             <p className="login-subtitle">Admin Portal</p>
           </div>
         </div>
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <div className="field">
+        <form className="login-form mt-4" onSubmit={handleSubmit}>
+          <div className="field mt-4">
             <label className="field-label" htmlFor="email">Email</label>
-            <input id="email" className="field-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@plumbcommerce.com" required />
+            <input id="email" className="field-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@fixkart.com" required />
           </div>
 
           <div className="field">

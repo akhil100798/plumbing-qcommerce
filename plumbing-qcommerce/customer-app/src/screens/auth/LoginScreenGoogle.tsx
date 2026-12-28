@@ -166,10 +166,12 @@ export function LoginScreen({ navigation }: Props) {
   };
 
   const handleLogin = async () => {
-    console.log('[DEBUG_LOGIN] email:', JSON.stringify(email), 'password:', JSON.stringify(password));
     if (!email.trim() || !password.trim()) {
-      console.log('[DEBUG_LOGIN] Validation failed! Email or password empty!');
       notify('Validation Error', 'Please enter email and password');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      notify('Validation Error', 'Please enter a valid email address.');
       return;
     }
 
@@ -257,9 +259,11 @@ export function LoginScreen({ navigation }: Props) {
                 style={styles.eyeBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
-                accessibilityLabel="Toggle password visibility"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               >
-                <SvgServicesLock width={18} height={18} stroke={showPassword ? colors.primary : colors.textMuted} />
+                <Text style={{ fontSize: 12, fontWeight: '600', color: showPassword ? colors.primary : colors.textMuted }}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </Text>
               </TouchableOpacity>
             </View>
 
