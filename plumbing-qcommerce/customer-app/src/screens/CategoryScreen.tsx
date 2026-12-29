@@ -14,15 +14,16 @@ import { colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import {
   SvgNavigationArrowLeft,
-  SvgCategoriesPipesFittings,
+  SvgPlumbingStraightPipe,
   SvgPlumbingCpvcElbow,
   SvgCategoriesTapsFaucets,
   SvgCategoriesBathroomFixtures,
   SvgCategoriesWaterTanks,
   SvgCategoriesToolsHardware,
   SvgStatusLightning,
-  SvgPlumbingPlumbingTools,
+  SvgNavigationGridLayers,
 } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Categories'>;
 
@@ -45,7 +46,7 @@ const categoriesData: CategoryItem[] = [
 const renderCategoryIcon = (id: number) => {
   switch (id) {
     case 1:
-      return <SvgCategoriesPipesFittings width={28} height={28} stroke={colors.primary} />;
+      return <SvgPlumbingStraightPipe width={28} height={28} stroke={colors.primary} />;
     case 2:
       return <SvgPlumbingCpvcElbow width={28} height={28} stroke={colors.primary} />;
     case 3:
@@ -59,7 +60,7 @@ const renderCategoryIcon = (id: number) => {
     case 7:
       return <SvgStatusLightning width={28} height={28} stroke={colors.primary} />;
     default:
-      return <SvgPlumbingPlumbingTools width={28} height={28} stroke={colors.primary} />;
+      return <SvgNavigationGridLayers width={28} height={28} stroke={colors.primary} />;
   }
 };
 
@@ -73,8 +74,15 @@ export function CategoryScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>Categories</Text>
@@ -101,6 +109,7 @@ export function CategoryScreen({ navigation }: Props) {
           </View>
         )}
       />
+      </WebContainer>
     </SafeAreaView>
   );
 }

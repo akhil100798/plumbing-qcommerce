@@ -19,7 +19,7 @@ import { AuthRepository } from '../../services/auth/authRepository';
 import { AuthResponse } from '../../services/auth/authTypes';
 import { borderRadius, colors, spacing, typography } from '../../theme';
 import { AuthStackParamList } from '../../types/navigation';
-import { SvgNavigationArrowLeft } from '../../assets/svg';
+import { SvgNavigationArrowLeft, SvgActionsEye, SvgActionsEyeOff } from '../../assets/svg';
 
 type Props = StackScreenProps<AuthStackParamList, 'Register'>;
 
@@ -188,9 +188,11 @@ export function RegisterScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               >
-                <Text style={{ fontSize: 12, fontWeight: '600', color: showPassword ? colors.primary : colors.textMuted }}>
-                  {showPassword ? 'Hide' : 'Show'}
-                </Text>
+                {showPassword ? (
+                  <SvgActionsEyeOff width={18} height={18} stroke={colors.primary} />
+                ) : (
+                  <SvgActionsEye width={18} height={18} stroke={colors.textMuted} />
+                )}
               </TouchableOpacity>
             </View>
 
@@ -212,9 +214,11 @@ export function RegisterScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
               >
-                <Text style={{ fontSize: 12, fontWeight: '600', color: showConfirmPassword ? colors.primary : colors.textMuted }}>
-                  {showConfirmPassword ? 'Hide' : 'Show'}
-                </Text>
+                {showConfirmPassword ? (
+                  <SvgActionsEyeOff width={18} height={18} stroke={colors.primary} />
+                ) : (
+                  <SvgActionsEye width={18} height={18} stroke={colors.textMuted} />
+                )}
               </TouchableOpacity>
             </View>
 

@@ -17,7 +17,7 @@ import { AppStackParamList } from '../types/navigation';
 import { RootState } from '../redux/store';
 import { markAsRead, markAllRead, setNotifications } from '../redux/slices/notificationsSlice';
 import { NotificationRepository } from '../services/notifications/notificationRepository';
-import { SvgNavigationArrowLeft } from '../assets/svg';
+import { SvgNavigationArrowLeft, SvgIllustrationsEmptyNotifications } from '../assets/svg';
 import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Notifications'>;
@@ -63,7 +63,13 @@ export function NotificationsScreen({ navigation }: Props) {
       <WebContainer>
       <View style={styles.header}>
         <View style={styles.left}>
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
             <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Notifications</Text>
@@ -78,7 +84,9 @@ export function NotificationsScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {notifications.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No notifications found.</Text>
+            <SvgIllustrationsEmptyNotifications width={110} height={90} />
+            <Text style={styles.emptyTitle}>All caught up</Text>
+            <Text style={styles.emptyText}>Updates about your bookings and orders will appear here.</Text>
           </View>
         ) : (
           notifications.map((item) => (
@@ -150,9 +158,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.huge,
+    paddingHorizontal: spacing.lg,
+  },
+  emptyTitle: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
   },
   emptyText: {
     fontSize: typography.fontSize.sm,
     color: colors.textMuted,
+    textAlign: 'center',
   },
 });

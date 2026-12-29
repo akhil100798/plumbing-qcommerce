@@ -20,7 +20,7 @@ import { loginFailure, loginStart, loginSuccess } from '../../redux/slices/authS
 import { AuthRepository } from '../../services/auth/authRepository';
 import { AuthResponse } from '../../services/auth/authTypes';
 import { borderRadius, colors, spacing, typography } from '../../theme';
-import { SvgBrandLogoMark, SvgServicesLock } from '../../assets/svg';
+import { SvgBrandLogoMark, SvgBrandGoogle, SvgActionsEye, SvgActionsEyeOff } from '../../assets/svg';
 import { AuthStackParamList } from '../../types/navigation';
 
 type Props = StackScreenProps<AuthStackParamList, 'Login'>;
@@ -264,9 +264,11 @@ export function LoginScreen({ navigation }: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               >
-                <Text style={{ fontSize: 12, fontWeight: '600', color: showPassword ? colors.primary : colors.textMuted }}>
-                  {showPassword ? 'Hide' : 'Show'}
-                </Text>
+                {showPassword ? (
+                  <SvgActionsEyeOff width={18} height={18} stroke={colors.primary} />
+                ) : (
+                  <SvgActionsEye width={18} height={18} stroke={colors.textMuted} />
+                )}
               </TouchableOpacity>
             </View>
 
@@ -313,7 +315,9 @@ export function LoginScreen({ navigation }: Props) {
               accessibilityRole="button"
               accessibilityLabel="Continue with Google"
             >
-              <Text style={styles.socialIcon}>G</Text>
+              <View style={{ marginRight: 8 }}>
+                <SvgBrandGoogle width={18} height={18} />
+              </View>
               <Text style={styles.socialBtnText}>
                 {googleLoading ? 'Opening Google...' : 'Continue with Google'}
               </Text>
