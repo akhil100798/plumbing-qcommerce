@@ -50,8 +50,8 @@ export function MainTabNavigator() {
               <IconComponent
                 width={22}
                 height={22}
-                fill={focused ? colors.stitchBlue : '#94A3B8'}
-                stroke={focused ? colors.stitchBlue : '#94A3B8'}
+                fill="none"
+                stroke={focused ? colors.stitchBlue : '#64748B'}
               />
             </View>
           );
@@ -93,11 +93,15 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#F1F5F9',
     height: Platform.OS === 'web' ? 74 : Platform.OS === 'android' ? 74 : 72,
-    minHeight: Platform.OS === 'android' ? 74 : 72,
+    minHeight: Platform.OS === 'web' ? 74 : Platform.OS === 'android' ? 74 : 72,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 1080 : undefined,
+    alignSelf: 'center',
     flexShrink: 0,
     paddingBottom: 12,
     paddingTop: 6,
     overflow: 'visible',
+    ...(Platform.OS === 'web' ? ({ marginHorizontal: 'auto' } as any) : null),
     ...shadows.md,
   },
   tabBarItem: {
