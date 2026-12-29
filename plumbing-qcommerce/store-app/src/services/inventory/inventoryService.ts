@@ -77,6 +77,56 @@ export const inventoryService = {
     }
   },
 
+  getCatalogProducts: async (): Promise<Product[]> => {
+    try {
+      const response = await apiClient.get(ENDPOINTS.catalog.products);
+      return (response.data || []).map((product: any): Product => ({
+        id: product.id,
+        sku: product.sku,
+        name: product.name,
+        description: product.description || '',
+        price: Number(product.price ?? 0),
+        mrp: Number(product.price ?? 0),
+        imageUrl: product.imageUrl || '',
+        categoryId: product.category?.id || product.categoryId || 0,
+        categoryName: product.category?.name || product.categoryName || 'General',
+        stock: Number(product.availableQuantity ?? product.stock ?? 0),
+      }));
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || e?.response?.data?.error || e?.message || 'Unable to load catalog products.';
+      throw new Error(msg);
+    }
+  },
+
+  addCatalogProductToInventory: async (payload: {
+    productId: number;
+    initialQuantity: number;
+    lowStockThreshold?: number;
+  }): Promise<Product> => {
+    try {
+      const response = await apiClient.post(ENDPOINTS.store.meInventory, {
+        productId: payload.productId,
+        initialQuantity: payload.initialQuantity,
+        lowStockThreshold: payload.lowStockThreshold ?? 5,
+      });
+      const added = mapStockToProduct(response.data);
+      const idx = localProducts.findIndex((p) => p.id === added.id);
+      if (idx !== -1) {
+        localProducts[idx] = added;
+      } else {
+        localProducts.push(added);
+      }
+      return added;
+    } catch (e: any) {
+      const status = e?.response?.status;
+      const serverMsg = e?.response?.data?.message || e?.response?.data?.error;
+      if (status === 409) {
+        throw new Error(serverMsg || 'This product is already in your store inventory.');
+      }
+      throw new Error(serverMsg || e?.message || 'Failed to add product to store inventory.');
+    }
+  },
+
   addProduct: async (product: Partial<Product>): Promise<Product> => {
     if (!canUseDevMockFallbacks()) {
       throw createUnsupportedBackendError('Catalog product creation');
@@ -144,12 +194,7 @@ export const inventoryService = {
   },
 
   getLowStock: async (): Promise<Product[]> => {
-    try {
-      const inventory = await inventoryService.getInventory();
-      return inventory.products.filter((product) => product.stock <= 5);
-    } catch (e) {
-      console.warn('Inventory low-stock lookup failed:', e);
-      return localProducts.filter((product) => product.stock <= 5);
-    }
+    const inventory = await inventoryService.getInventory();
+    return inventory.products.filter((product) => product.stock <= 5);
   }
 };

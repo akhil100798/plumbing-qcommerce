@@ -12,12 +12,15 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 
 import { AddressCard } from '../components/cards/AddressCard';
+import { AddressForm } from '../components/address/AddressForm';
 import { PrimaryButton } from '../components/common/PrimaryButton';
 import { addAddress, setSelectedAddress, setAddresses } from '../redux/slices/addressSlice';
 import { AddressRepository } from '../services/address/addressRepository';
+import { getAuthToken } from '../services/apiClient';
 import { RootState } from '../redux/store';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
+import { SvgNavigationArrowLeft } from '../assets/svg';
 
 type Props = StackScreenProps<AppStackParamList, 'Address'>;
 
@@ -25,9 +28,16 @@ export function AddressScreen({ navigation, route }: Props) {
   const dispatch = useDispatch();
   const { addresses, selectedId } = useSelector((state: RootState) => state.address);
   const totalAmount = route.params?.totalAmount || 0;
+  const [accessMessage, setAccessMessage] = React.useState('');
+  const [showForm, setShowForm] = React.useState(false);
 
   useEffect(() => {
     const fetchAddresses = async () => {
+      const token = await getAuthToken();
+      if (!token) {
+        setAccessMessage('Sign in is required before selecting or adding a delivery address.');
+        return;
+      }
       try {
         const list = await AddressRepository.getAddresses();
         dispatch(setAddresses(list.map((addr) => ({
@@ -39,39 +49,30 @@ export function AddressScreen({ navigation, route }: Props) {
         }))));
       } catch (err) {
         console.error('Failed to fetch addresses', err);
+        setAccessMessage('Unable to load addresses. Please retry after signing in.');
       }
     };
     fetchAddresses();
   }, [dispatch]);
 
-  const handleAddNew = async () => {
-    try {
-      const saved = await AddressRepository.addAddress({
-        label: 'Other',
-        name: 'Akhil',
-        addressLine: 'Plot No. 12, Kavuri Hills, Phase 2, Near Jubilee Hills, Hyderabad, 500033',
-        phone: '+91 98765 43210',
-      });
-      dispatch(
-        addAddress({
-          id: saved.id,
-          label: saved.label,
-          name: saved.name,
-          addressLine: saved.addressLine,
-          phone: saved.phone,
-        })
-      );
-    } catch (err) {
-      console.error('Failed to add address', err);
+  const handleSaveAddress = async (address: Parameters<typeof AddressRepository.addAddress>[0]) => {
+    const token = await getAuthToken();
+    if (!token) {
+      setAccessMessage('Sign in is required before selecting or adding a delivery address.');
+      return;
     }
+    const saved = await AddressRepository.addAddress(address);
+    dispatch(addAddress({ id: saved.id, label: saved.label, name: saved.name, addressLine: saved.addressLine, phone: saved.phone }));
+    dispatch(setSelectedAddress(saved.id));
+    setShowForm(false);
   };
 
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>←</Text>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>Delivery Address</Text>
       </View>
@@ -101,6 +102,8 @@ export function AddressScreen({ navigation, route }: Props) {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        {accessMessage ? <Text style={styles.accessMessage}>{accessMessage}</Text> : null}
+        {showForm ? <AddressForm onSave={handleSaveAddress} onCancel={() => setShowForm(false)} /> : null}
         <Text style={styles.sectionHeader}>DELIVERY ADDRESS</Text>
         {addresses
           .filter((a) => a.id === selectedId)
@@ -135,7 +138,7 @@ export function AddressScreen({ navigation, route }: Props) {
              />
           ))}
 
-        <TouchableOpacity style={styles.addNewBtn} onPress={handleAddNew}>
+        <TouchableOpacity style={styles.addNewBtn} onPress={() => setShowForm(true)} disabled={showForm}>
           <Text style={styles.addNewBtnText}>+ Add New Address</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -257,6 +260,12 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.bold,
+  },
+  accessMessage: {
+    fontSize: typography.fontSize.sm,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.md,
   },
   footer: {
     padding: spacing.layout,

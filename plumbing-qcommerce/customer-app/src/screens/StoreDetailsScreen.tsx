@@ -18,6 +18,8 @@ import { AppStackParamList } from '../types/navigation';
 import { RootState } from '../redux/store';
 import { addToCart, removeFromCart } from '../redux/slices/cartSlice';
 import { apiClient } from '../services/apiClient';
+import { SvgNavigationArrowLeft, SvgEcommerceStore } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'StoreDetails'>;
 
@@ -51,10 +53,10 @@ export function StoreDetailsScreen({ route, navigation }: Props) {
             price: stock.product.price,
             categoryName: catName,
             icon: stock.product.name.toLowerCase().includes('tap')
-              ? '🚰'
+              ? 'TAP'
               : stock.product.name.toLowerCase().includes('elbow')
-              ? '🔩'
-              : '🛢️',
+              ? 'VALVE'
+              : 'TANK',
           };
         });
         setProducts(mapped);
@@ -81,10 +83,17 @@ export function StoreDetailsScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>←</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>{storeName}</Text>
       </View>
@@ -92,12 +101,11 @@ export function StoreDetailsScreen({ route, navigation }: Props) {
       {/* Store Profile Card */}
       <View style={styles.profileSection}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>🏪</Text>
+          <SvgEcommerceStore width={24} height={24} stroke={colors.primary} />
         </View>
         <View style={styles.profileInfo}>
           <Text style={styles.profileName}>{storeName}</Text>
-          <Text style={styles.profileSub}>Verified Hardware Partner • ⭐ 4.7 (120 reviews)</Text>
-          <Text style={styles.profileAddress}>Plot 45, Kavuri Hills Rd, Madhapur, Hyderabad</Text>
+          <Text style={styles.profileSub}>Local Hardware Partner</Text>
         </View>
       </View>
 
@@ -153,6 +161,7 @@ export function StoreDetailsScreen({ route, navigation }: Props) {
           </TouchableOpacity>
         </View>
       )}
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -173,9 +182,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44, height: 44, borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,

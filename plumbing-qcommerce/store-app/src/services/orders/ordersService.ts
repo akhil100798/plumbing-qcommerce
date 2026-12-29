@@ -94,18 +94,20 @@ export const ordersService = {
     }
   },
 
-  rejectOrder: async (orderId: number): Promise<Order> => {
-    if (!canUseDevMockFallbacks()) {
-      throw createUnsupportedBackendError('Store order rejection');
+  rejectOrder: async (orderId: number, reason: string): Promise<Order> => {
+    const trimmedReason = (reason || '').trim();
+    if (!trimmedReason) {
+      throw new Error('A rejection reason is required.');
     }
-
-    warnUsingDevMockFallback(`Store reject order ${orderId}`, new Error('Store order rejection'));
-    const idx = localOrders.findIndex((order) => order.id === orderId);
-    if (idx !== -1) {
-      localOrders[idx] = { ...localOrders[idx], status: 'CANCELLED' };
-      return localOrders[idx];
+    try {
+      const response = await apiClient.post(`/store/orders/${orderId}/reject`, {
+        reason: trimmedReason,
+      });
+      return mapApiOrderToOrder(response.data);
+    } catch (e: any) {
+      const serverMsg = e?.response?.data?.message || e?.response?.data?.error;
+      throw new Error(serverMsg || e?.message || `Failed to reject order ${orderId}.`);
     }
-    throw new Error('Order not found');
   },
 
   markPacking: async (orderId: number, storeId?: number): Promise<Order> => {
@@ -141,11 +143,17 @@ export const ordersService = {
           throw confirmError;
         }
         const storeProfile = storeId ? { id: storeId } : await storeService.getCurrentStoreProfile();
-        const response = await apiClient.post(ENDPOINTS.orders.handover(orderId), {
+        if (!otp || !String(otp).trim()) {
+          throw new Error('Pickup OTP is required to hand over this order.');
+        }
+        const payload: Record<string, unknown> = {
           storeId: storeProfile.id,
-          deliveryPartnerId: deliveryPartnerId || 10,
-          otp: otp || '1234',
-        });
+          otp: String(otp).trim(),
+        };
+        if (deliveryPartnerId != null) {
+          payload.deliveryPartnerId = deliveryPartnerId;
+        }
+        const response = await apiClient.post(ENDPOINTS.orders.handover(orderId), payload);
         return mapApiOrderToOrder(response.data);
       }
     } catch (e) {
@@ -179,13 +187,11 @@ export const ordersService = {
     } catch (confirmErr: any) {
       // Also try the order handover endpoint as fallback for checkout orders.
       if (confirmErr?.response?.status === 404 || confirmErr?.response?.status === 400) {
-        try {
-          const storeProfile = await storeService.getCurrentStoreProfile();
-          await apiClient.post(ENDPOINTS.orders.handover(orderId), {
-            storeId: storeProfile.id,
-          });
-          return;
-        } catch {}
+        const storeProfile = await storeService.getCurrentStoreProfile();
+        await apiClient.post(ENDPOINTS.orders.handover(orderId), {
+          storeId: storeProfile.id,
+        });
+        return;
       }
       throw createBackendUnavailableError(`confirm pickup for order ${orderId}`, confirmErr);
     }

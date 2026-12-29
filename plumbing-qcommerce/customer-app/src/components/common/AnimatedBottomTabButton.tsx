@@ -39,6 +39,8 @@ export function AnimatedBottomTabButton({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={accessibilityState}
       style={[styles.container, style]}
     >
       <Animated.View style={{ transform: [{ scale }], alignItems: 'center', justifyContent: 'center', flex: 1 }}>

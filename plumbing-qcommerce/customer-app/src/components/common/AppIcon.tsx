@@ -8,6 +8,7 @@ interface AppIconProps {
   color?: string;
   backgroundColor?: string;
   rounded?: boolean;
+  preserveColors?: boolean;
   accessibilityLabel?: string;
 }
 
@@ -17,20 +18,26 @@ export function AppIcon({
   color = '#0F172A',
   backgroundColor,
   rounded = false,
+  preserveColors = false,
   accessibilityLabel,
 }: AppIconProps) {
   if (!IconComponent) return null;
 
-  // We set both color and stroke for maximum compatibility.
-  // Custom SVGs with hardcoded path colors will ignore these.
-  const iconEl = (
-    <IconComponent 
-      width={size} 
-      height={size} 
-      color={color} 
+  // Preserve original multi-color/filled SVG palettes when requested.
+  const iconEl = preserveColors ? (
+    <IconComponent
+      width={size}
+      height={size}
+      accessibilityLabel={accessibilityLabel}
+    />
+  ) : (
+    <IconComponent
+      width={size}
+      height={size}
+      color={color}
       stroke={color}
-      fill="none" 
-      accessibilityLabel={accessibilityLabel} 
+      fill="none"
+      accessibilityLabel={accessibilityLabel}
     />
   );
 

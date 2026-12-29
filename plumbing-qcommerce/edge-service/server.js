@@ -1,4 +1,6 @@
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'test' && process.env.DOTENV_CONFIG_PATH !== 'none') {
+    require('dotenv').config();
+}
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -22,10 +24,11 @@ const rateLimit = require('express-rate-limit');
 const { RedisStore } = require('rate-limit-redis');
 const axios = require('axios');
 
-const { redis, updatePlumberLocation, findNearbyPlumbers } = require('./services/redisService');
+const { redis, PLUMBER_GEO_KEY, updatePlumberLocation, findNearbyPlumbers, removePlumberLocation, buildGeoKey } = require('./services/redisService');
 const { connectKafka } = require('./services/kafkaService');
-const { verifyToken, socketAuth } = require('./middleware/authMiddleware');
-const { updateDeliveryPartnerLocation, findNearbyDeliveryPartners, generateOtp, verifyOtp } = require('./services/deliveryService');
+const { verifyToken, socketAuth, normalizeRole } = require('./middleware/authMiddleware');
+const { DELIVERY_PARTNER_GEO_KEY, updateDeliveryPartnerLocation, removeDeliveryPartnerLocation, findNearbyDeliveryPartners, generateOtp, verifyOtp } = require('./services/deliveryService');
+const { startWaveDispatch, acceptOffer } = require('./services/dispatchService');
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
 const DELIVERY_ENABLED = process.env.FEATURE_DELIVERY_ENABLED === 'true';
@@ -43,8 +46,12 @@ if (!isProduction && allowedOrigins.length === 0) {
     allowedOrigins = ['http://localhost:3000', 'http://localhost:19006', 'http://localhost:8080'];
 }
 
-// Fail startup in production if ALLOWED_ORIGINS is missing or contains wildcard
+// Fail startup in production if ALLOWED_ORIGINS is missing, contains wildcard, or MOCK_EDGE is enabled
 if (isProduction) {
+    if (process.env.MOCK_EDGE === 'true') {
+        console.error("CRITICAL CONFIG ERROR: MOCK_EDGE=true is forbidden in production environment!");
+        process.exit(1);
+    }
     if (allowedOrigins.length === 0) {
         console.error("CRITICAL CONFIG ERROR: ALLOWED_ORIGINS is missing in production environment!");
         process.exit(1);
@@ -83,14 +90,29 @@ function createEdgeApp(options = {}) {
     const edgeRedis = dependencies.redis || redis;
     const edgeFindNearbyPlumbers = dependencies.findNearbyPlumbers || findNearbyPlumbers;
     const edgeUpdatePlumberLocation = dependencies.updatePlumberLocation || updatePlumberLocation;
+    const edgeRemovePlumberLocation = dependencies.removePlumberLocation || removePlumberLocation;
     const edgeVerifyToken = dependencies.verifyToken || verifyToken;
     const edgeSocketAuth = dependencies.socketAuth || socketAuth;
     const edgeFindNearbyDeliveryPartners = dependencies.findNearbyDeliveryPartners || findNearbyDeliveryPartners;
     const edgeUpdateDeliveryPartnerLocation = dependencies.updateDeliveryPartnerLocation || updateDeliveryPartnerLocation;
+    const edgeRemoveDeliveryPartnerLocation = dependencies.removeDeliveryPartnerLocation || removeDeliveryPartnerLocation;
     const edgeGenerateOtp = dependencies.generateOtp || generateOtp;
     const edgeVerifyOtp = dependencies.verifyOtp || verifyOtp;
 
     const app = express();
+    app.disable('x-powered-by');
+    app.use((req, res, next) => {
+        const correlationId = req.headers['x-correlation-id'] || req.headers['x-request-id'] || require('crypto').randomUUID();
+        req.correlationId = correlationId;
+        res.setHeader('X-Correlation-ID', correlationId);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        next();
+    });
     app.use((req, res, next) => {
         const origin = req.headers.origin;
         if (origin && !isOriginAllowed(origin)) {
@@ -131,9 +153,9 @@ function createEdgeApp(options = {}) {
         };
         const pubClient = new Redis(redisConfig);
         const subClient = pubClient.duplicate();
-        
+
         io.adapter(createAdapter(pubClient, subClient));
-        
+
         io.redisPubClient = pubClient;
         io.redisSubClient = subClient;
 
@@ -158,8 +180,8 @@ function createEdgeApp(options = {}) {
     app.post('/api/v1/edge/requests/nearby', edgeVerifyToken, nearbyLimiter, async (req, res) => {
         const { customerId, longitude, latitude } = req.body;
 
-        // Harden endpoint: Verify customer identity if authenticated as CUSTOMER
-        if (req.user && req.user.role === 'ROLE_CUSTOMER') {
+        // Harden endpoint: Verify customer identity if authenticated as CUSTOMER (handles ROLE_CUSTOMER and CUSTOMER)
+        if (req.user && normalizeRole(req.user.role) === 'CUSTOMER') {
             try {
                 const authHeader = req.headers['authorization'];
                 const userResponse = await axios.get(`${BACKEND_URL}/api/v1/users/me`, {
@@ -195,6 +217,32 @@ function createEdgeApp(options = {}) {
         }
     });
 
+    app.post('/api/v1/edge/dispatch/accept', edgeVerifyToken, async (req, res) => {
+        const { jobId } = req.body || {};
+        if (!jobId) {
+            return res.status(400).json({ error: 'jobId is required' });
+        }
+        const role = normalizeRole(req.user?.role);
+        if (role !== 'PLUMBER' && role !== 'DELIVERY_PARTNER') {
+            return res.status(403).json({ error: 'Only service or delivery partners can accept offers.' });
+        }
+        const workerId = req.user.id || req.user.userId || req.user.sub;
+        if (!workerId) {
+            return res.status(400).json({ error: 'Worker identity missing from token.' });
+        }
+        try {
+            const result = await acceptOffer({ jobId, workerId, redisClient: edgeRedis });
+            return res.status(result.accepted ? 200 : 409).json(result);
+        } catch (err) {
+            return res.status(500).json({ error: 'Failed to process offer acceptance.' });
+        }
+    });
+
+    app.get('/api/v1/edge/geo/key', edgeVerifyToken, (req, res) => {
+        const { cityId = 'default', skillCode = 'PLUMBER' } = req.query || {};
+        res.json({ geoKey: buildGeoKey(cityId, skillCode) });
+    });
+
     app.post('/api/v1/edge/delivery/otp/generate', edgeVerifyToken, async (req, res) => {
         if (!DELIVERY_ENABLED) return res.status(404).json({ error: 'Delivery is disabled for the current MVP' });
         const { orderId } = req.body;
@@ -226,8 +274,8 @@ function createEdgeApp(options = {}) {
     app.get('/api/v1/edge/metrics/surge', edgeVerifyToken, async (req, res) => {
         try {
             const [plumbers, partners] = await Promise.all([
-                edgeRedis.zcard('plumbers:locations'),
-                edgeRedis.zcard('delivery:locations')
+                edgeRedis.zcard(PLUMBER_GEO_KEY),
+                edgeRedis.zcard(DELIVERY_PARTNER_GEO_KEY)
             ]);
 
             const total = plumbers + partners;
@@ -261,7 +309,7 @@ function createEdgeApp(options = {}) {
         let adapterState = 'NOT_CONFIGURED';
         if (enableRedisAdapter && !isMock) {
             try {
-                if (io.redisPubClient && io.redisSubClient && 
+                if (io.redisPubClient && io.redisSubClient &&
                     io.redisPubClient.status === 'ready' && io.redisSubClient.status === 'ready') {
                     adapterState = 'CONNECTED';
                 } else {
@@ -392,7 +440,82 @@ function createEdgeApp(options = {}) {
             console.log(`Store room registered securely: ${roomName}`);
         });
 
-        // 5. Plumber location ping
+        const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'OPERATIONS_ADMIN', 'SUPPORT_ADMIN', 'PLUMBER_MANAGER']);
+
+        const isAuthorizedForOrder = (orderData) => {
+            if (!orderData || !socket.user) return false;
+            const role = normalizeRole(socket.user.role);
+            if (ADMIN_ROLES.has(role)) return true;
+            const uid = socket.user.userId != null ? socket.user.userId.toString() : null;
+            if (!uid) return false;
+            const customerId = orderData.customerId ?? orderData.customer?.id;
+            const plumberId = orderData.plumberId ?? orderData.plumber?.id;
+            const deliveryPartnerId = orderData.deliveryPartnerId ?? orderData.deliveryPartner?.id;
+            const storeId = orderData.storeId ?? orderData.store?.id;
+            if (role === 'CUSTOMER' && customerId != null && customerId.toString() === uid) return true;
+            if (role === 'PLUMBER' && plumberId != null && plumberId.toString() === uid) return true;
+            if (role === 'DELIVERY_PARTNER' && deliveryPartnerId != null && deliveryPartnerId.toString() === uid) return true;
+            if (role === 'STORE_MANAGER' && socket.user.storeId != null && storeId != null && storeId.toString() === socket.user.storeId.toString()) return true;
+            return false;
+        };
+
+        // 5. ORDER room registration (authenticated & authorized)
+        socket.on('join_order', async (payload = {}) => {
+            if (!checkRegistrationRateLimit()) return;
+            const { orderId } = payload || {};
+            if (!orderId) {
+                return socket.emit('error', { message: 'Invalid payload: orderId is required.' });
+            }
+            const role = normalizeRole(socket.user?.role);
+            if (!ADMIN_ROLES.has(role)) {
+                try {
+                    const orderResp = await axios.get(`${BACKEND_URL}/api/v1/orders/products/${encodeURIComponent(orderId)}`, {
+                        headers: { Authorization: `Bearer ${socket.user?.token || ''}` },
+                        timeout: 5000
+                    });
+                    if (!isAuthorizedForOrder(orderResp.data)) {
+                        console.warn(`[SECURITY] Unauthorized join_order attempt by user ${socket.user?.userId} (${role}) for order ${orderId}`);
+                        return socket.emit('error', { message: 'Authorization Denied: Not authorized for this order room.' });
+                    }
+                } catch (err) {
+                    console.warn(`[SECURITY] Denied join_order for user ${socket.user?.userId} on order ${orderId}: ${err.message}`);
+                    return socket.emit('error', { message: 'Authorization Denied: Unable to verify order ownership.' });
+                }
+            }
+            const roomName = `order_${orderId}`;
+            socket.join(roomName);
+            console.log(`Socket ${socket.id} joined order room securely: ${roomName}`);
+        });
+
+        // 6. SERVICE room registration (authenticated & authorized)
+        socket.on('join_service', async (payload = {}) => {
+            if (!checkRegistrationRateLimit()) return;
+            const { serviceOrderId } = payload || {};
+            if (!serviceOrderId) {
+                return socket.emit('error', { message: 'Invalid payload: serviceOrderId is required.' });
+            }
+            const role = normalizeRole(socket.user?.role);
+            if (!ADMIN_ROLES.has(role)) {
+                try {
+                    const orderResp = await axios.get(`${BACKEND_URL}/api/v1/orders/${encodeURIComponent(serviceOrderId)}`, {
+                        headers: { Authorization: `Bearer ${socket.user?.token || ''}` },
+                        timeout: 5000
+                    });
+                    if (!isAuthorizedForOrder(orderResp.data)) {
+                        console.warn(`[SECURITY] Unauthorized join_service attempt by user ${socket.user?.userId} (${role}) for service ${serviceOrderId}`);
+                        return socket.emit('error', { message: 'Authorization Denied: Not authorized for this service order room.' });
+                    }
+                } catch (err) {
+                    console.warn(`[SECURITY] Denied join_service for user ${socket.user?.userId} on service ${serviceOrderId}: ${err.message}`);
+                    return socket.emit('error', { message: 'Authorization Denied: Unable to verify service order ownership.' });
+                }
+            }
+            const roomName = `service_${serviceOrderId}`;
+            socket.join(roomName);
+            console.log(`Socket ${socket.id} joined service room securely: ${roomName}`);
+        });
+
+        // 7. Plumber location ping
         socket.on('location_ping', async (data) => {
             const { plumberId, longitude, latitude } = data;
 
@@ -440,8 +563,39 @@ function createEdgeApp(options = {}) {
             await edgeUpdateDeliveryPartnerLocation(socket.user.partnerId, longitude, latitude);
         });
 
-        socket.on('disconnect', () => {
+        // 8. Atomic job offer accept / decline
+        socket.on('accept_job_offer', async (payload = {}) => {
+            const { jobId } = payload || {};
+            if (!jobId) {
+                return socket.emit('error', { message: 'Invalid payload: jobId is required.' });
+            }
+            const role = normalizeRole(socket.user?.role);
+            if (role !== 'PLUMBER' && role !== 'DELIVERY_PARTNER') {
+                return socket.emit('error', { message: 'Authorization Denied: Only partners may accept offers.' });
+            }
+            const result = await acceptOffer({ jobId, workerId: socket.user.userId, redisClient: edgeRedis });
+            socket.emit(result.accepted ? 'JOB_OFFER_ACCEPTED' : 'JOB_OFFER_ALREADY_CLAIMED', result);
+        });
+
+        socket.on('disconnect', async () => {
             console.log('Client disconnected:', socket.id);
+            try {
+                if (socket.user && socket.user.role === 'PLUMBER' && socket.user.plumberId != null) {
+                    const roomName = `plumber_${socket.user.plumberId}`;
+                    const remaining = await io.in(roomName).fetchSockets();
+                    if (remaining.length === 0) {
+                        await edgeRemovePlumberLocation(socket.user.plumberId);
+                    }
+                } else if (socket.user && socket.user.role === 'DELIVERY_PARTNER' && socket.user.partnerId != null) {
+                    const roomName = `delivery_${socket.user.partnerId}`;
+                    const remaining = await io.in(roomName).fetchSockets();
+                    if (remaining.length === 0) {
+                        await edgeRemoveDeliveryPartnerLocation(socket.user.partnerId);
+                    }
+                }
+            } catch (evictErr) {
+                console.warn('[GEO-EVICT] Failed to evict worker on disconnect:', evictErr.message);
+            }
         });
     });
 

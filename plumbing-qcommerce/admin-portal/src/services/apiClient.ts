@@ -1,4 +1,28 @@
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8081";
+export function resolveAdminBaseUrl(env?: Record<string, string | undefined>): string {
+  // Next.js only statically inlines LITERAL `process.env.NEXT_PUBLIC_*` reads in client bundles.
+  // Passing `env = process.env` and reading `env.NEXT_PUBLIC_API_BASE_URL` evaluates to undefined in browsers.
+  const url = env
+    ? env.NEXT_PUBLIC_API_BASE_URL || env.NEXT_PUBLIC_BACKEND_URL
+    : process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_BACKEND_URL;
+  const appEnv = env ? env.NEXT_PUBLIC_APP_ENV : process.env.NEXT_PUBLIC_APP_ENV;
+  const vercelEnv = env ? env.VERCEL_ENV : process.env.VERCEL_ENV;
+  const isStaging = appEnv === 'staging' || vercelEnv === 'preview';
+
+  if (url) {
+    if (url.includes('plumbing-qcommerce.onrender.com') && isStaging) {
+      throw new Error('Staging/preview admin build cannot target production backend URL');
+    }
+    return url.replace(/\/api\/v1\/?$/, '').replace(/\/$/, '');
+  }
+
+  if (isStaging) {
+    throw new Error('NEXT_PUBLIC_API_BASE_URL is required for staging/preview builds');
+  }
+
+  return 'http://localhost:8081';
+}
+
+const BACKEND_URL = resolveAdminBaseUrl();
 const TOKEN_KEY = "pqc_admin_token";
 
 export class ApiError extends Error {
@@ -69,11 +93,25 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${BACKEND_URL}${path}`, {
-    ...options,
-    headers,
-    body,
-  });
+  const timeoutController = new AbortController();
+  const timeoutId = setTimeout(() => timeoutController.abort(), 15000);
+  let response: Response;
+
+  try {
+    response = await fetch(`${BACKEND_URL}${path}`, {
+      ...options,
+      headers,
+      body,
+      signal: options.signal ?? timeoutController.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiError("Request timed out. Please try again.", 408);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     const payload = await readErrorPayload(response);

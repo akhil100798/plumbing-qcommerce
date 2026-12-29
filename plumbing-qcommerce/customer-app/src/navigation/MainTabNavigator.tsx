@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { HomeScreen } from '../screens/HomeScreen';
 import { OrdersScreen } from '../screens/OrdersScreen';
@@ -20,6 +20,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 export function MainTabNavigator() {
   return (
     <Tab.Navigator
+      id="main"
       initialRouteName="HomeTab"
       screenOptions={({ route }) => ({
         headerShown: false,
@@ -78,6 +79,10 @@ const styles = StyleSheet.create({
     height: 64,
     paddingBottom: spacing.xs,
     paddingTop: spacing.xs,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 1080 : undefined,
+    alignSelf: 'center',
+    ...(Platform.OS === 'web' ? ({ marginHorizontal: 'auto' } as any) : null),
   },
   tabBarLabel: {
     fontSize: typography.fontSize.xs,
@@ -86,8 +91,5 @@ const styles = StyleSheet.create({
   iconWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tabEmoji: {
-    fontSize: 20,
   },
 });

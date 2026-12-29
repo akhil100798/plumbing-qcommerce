@@ -12,21 +12,38 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 
 import { AddressCard } from '../components/cards/AddressCard';
+import { AddressForm } from '../components/address/AddressForm';
 import { PrimaryButton } from '../components/common/PrimaryButton';
 import { addAddress, deleteAddress, setSelectedAddress, setAddresses } from '../redux/slices/addressSlice';
 import { AddressRepository } from '../services/address/addressRepository';
+import { getAuthToken } from '../services/apiClient';
 import { RootState } from '../redux/store';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
+import { SvgNavigationArrowLeft } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'AddressManagement'>;
 
-export function AddressManagementScreen({ navigation }: Props) {
+export function AddressManagementScreen({ navigation, route }: Props) {
   const dispatch = useDispatch();
   const { addresses, selectedId } = useSelector((state: RootState) => state.address);
+  const [accessMessage, setAccessMessage] = React.useState('');
+  const [showForm, setShowForm] = React.useState(Boolean(route.params?.openAddForm));
+
+  useEffect(() => {
+    if (route.params?.openAddForm) {
+      setShowForm(true);
+    }
+  }, [route.params?.openAddForm]);
 
   useEffect(() => {
     const fetchAddresses = async () => {
+      const token = await getAuthToken();
+      if (!token) {
+        setAccessMessage('Sign in is required to manage saved addresses.');
+        return;
+      }
       try {
         const list = await AddressRepository.getAddresses();
         dispatch(setAddresses(list.map((addr) => ({
@@ -38,31 +55,21 @@ export function AddressManagementScreen({ navigation }: Props) {
         }))));
       } catch (err) {
         console.error('Failed to fetch addresses', err);
+        setAccessMessage('Unable to load saved addresses. Please retry after signing in.');
       }
     };
     fetchAddresses();
   }, [dispatch]);
 
-  const handleAddNew = async () => {
-    try {
-      const saved = await AddressRepository.addAddress({
-        label: 'Other',
-        name: 'Akhil Kumar (Secondary)',
-        addressLine: 'Plot No. 12, Kavuri Hills, Phase 2, Near Jubilee Hills, Hyderabad, 500033',
-        phone: '+91 98765 43210',
-      });
-      dispatch(
-        addAddress({
-          id: saved.id,
-          label: saved.label,
-          name: saved.name,
-          addressLine: saved.addressLine,
-          phone: saved.phone,
-        })
-      );
-    } catch (err) {
-      console.error('Failed to add address', err);
+  const handleSaveAddress = async (address: Parameters<typeof AddressRepository.addAddress>[0]) => {
+    const token = await getAuthToken();
+    if (!token) {
+      setAccessMessage('Sign in is required to manage saved addresses.');
+      return;
     }
+    const saved = await AddressRepository.addAddress(address);
+    dispatch(addAddress({ id: saved.id, label: saved.label, name: saved.name, addressLine: saved.addressLine, phone: saved.phone }));
+    setShowForm(false);
   };
 
   const handleDelete = async (id: number) => {
@@ -77,15 +84,24 @@ export function AddressManagementScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>←</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>Saved Addresses</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.sectionTitle}>Default Delivery Address</Text>
+        {accessMessage ? <Text style={styles.accessMessage}>{accessMessage}</Text> : null}
+        {showForm ? <AddressForm onSave={handleSaveAddress} onCancel={() => setShowForm(false)} /> : null}
         {addresses.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>No saved addresses found.</Text>
@@ -106,7 +122,7 @@ export function AddressManagementScreen({ navigation }: Props) {
                 style={styles.deleteBtn}
                 onPress={() => handleDelete(item.id)}
               >
-                <Text style={styles.deleteText}>🗑️ Delete</Text>
+                <Text style={styles.deleteText}>Delete</Text>
               </TouchableOpacity>
             </View>
           ))
@@ -116,10 +132,12 @@ export function AddressManagementScreen({ navigation }: Props) {
       <View style={styles.footer}>
         <PrimaryButton
           title="+ Add New Address"
-          onPress={handleAddNew}
+          onPress={() => setShowForm(true)}
+          disabled={showForm}
           style={styles.addBtn}
         />
       </View>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -140,9 +158,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44, height: 44, borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,
@@ -179,7 +195,11 @@ const styles = StyleSheet.create({
     top: spacing.md,
     backgroundColor: colors.errorLight,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: 8,
+    minHeight: 44,
+    minWidth: 60,
+    justifyContent: 'center',
+    alignItems: 'center',
     borderRadius: borderRadius.sm,
     borderWidth: 1,
     borderColor: '#FCA5A5',
@@ -197,6 +217,12 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: typography.fontSize.sm,
     color: colors.textMuted,
+  },
+  accessMessage: {
+    fontSize: typography.fontSize.sm,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.md,
   },
   footer: {
     padding: spacing.layout,

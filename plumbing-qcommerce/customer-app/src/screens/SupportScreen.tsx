@@ -12,6 +12,15 @@ import {
 import { SupportOptionCard } from '../components/cards/SupportOptionCard';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
+import {
+  SvgNavigationArrowLeft,
+  SvgNavigationChevronUp,
+  SvgNavigationChevronDown,
+  SvgActionsChat,
+  SvgProfileEmail,
+  SvgProfileDocumentLegal,
+} from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Support'>;
 
@@ -36,7 +45,7 @@ export function SupportScreen({ navigation }: Props) {
     {
       id: 'f3',
       q: 'How do returns and refunds work?',
-      a: 'Any unused materials or cancelled bookings will be refunded instantly back into your PlumbCommerce Wallet. You can transfer wallet balances back to your bank account anytime.',
+      a: 'Any unused materials or cancelled bookings will be refunded back into your FixKart Wallet.',
     },
     {
       id: 'f4',
@@ -53,9 +62,16 @@ export function SupportScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>←</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>Help & Support</Text>
       </View>
@@ -63,19 +79,19 @@ export function SupportScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.sectionTitle}>Contact Channels</Text>
         <SupportOptionCard
-          icon="💬"
+          icon={<SvgActionsChat width={22} height={22} stroke={colors.primary} />}
           title="Chat with Us"
           description="Initiate an emergency live chat session with support agents"
           onPress={() => alert('Launching customer live support chat...')}
         />
         <SupportOptionCard
-          icon="📞"
-          title="Call Support"
-          description="Speak to our 24/7 helpdesk helpline at +1-800-PLUMBCO"
-          onPress={() => alert('Dialing +1-800-PLUMBCO emergency helpline...')}
+          icon={<SvgProfileEmail width={22} height={22} stroke={colors.primary} />}
+          title="Email Support"
+          description="Reach our support team at support@fixkart.in"
+          onPress={() => alert('Support email: support@fixkart.in')}
         />
         <SupportOptionCard
-          icon="🎟️"
+          icon={<SvgProfileDocumentLegal width={22} height={22} stroke={colors.primary} />}
           title="Raise a Ticket"
           description="Report issues regarding order delivery shortages or service delays"
           onPress={() => alert('Opening ticket registration forms...')}
@@ -92,7 +108,11 @@ export function SupportScreen({ navigation }: Props) {
                 activeOpacity={0.8}
               >
                 <Text style={styles.faqQuestion}>{faq.q}</Text>
-                <Text style={styles.faqArrow}>{expanded ? '▲' : '▼'}</Text>
+                {expanded ? (
+                  <SvgNavigationChevronUp width={16} height={16} stroke={colors.textSecondary} />
+                ) : (
+                  <SvgNavigationChevronDown width={16} height={16} stroke={colors.textSecondary} />
+                )}
               </TouchableOpacity>
               {expanded && (
                 <View style={styles.faqAnswerContainer}>
@@ -103,6 +123,7 @@ export function SupportScreen({ navigation }: Props) {
           );
         })}
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -123,9 +144,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44, height: 44, borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,

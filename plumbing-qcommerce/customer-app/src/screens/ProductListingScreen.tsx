@@ -22,6 +22,8 @@ import { AppStackParamList } from '../types/navigation';
 
 import { ProductRepository } from '../services/products/productRepository';
 import { ProductDTO } from '../services/products/productTypes';
+import { SvgNavigationArrowLeft, SvgActionsFilter, SvgActionsSort, SvgIllustrationsEmptySearch } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'ProductListing'>;
 
@@ -114,19 +116,36 @@ export function ProductListingScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>?</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>{categoryName}</Text>
       </View>
 
       <View style={styles.filterRow}>
-        <TouchableOpacity style={styles.filterBtn} onPress={() => Alert.alert('Filter', 'Product filters are coming soon. Use category search for now.') }>
-          <Text style={styles.filterBtnText}>?? Filter</Text>
+        <TouchableOpacity
+          style={styles.filterBtn}
+          onPress={() => Alert.alert('Filter', 'Product filters are coming soon. Use category search for now.')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <SvgActionsFilter width={14} height={14} stroke={colors.textSecondary} />
+          <Text style={styles.filterBtnText}>Filter</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.filterBtn} onPress={() => Alert.alert('Sort', 'Sorting is coming soon. Products are currently shown by backend relevance.')}>
-          <Text style={styles.filterBtnText}>Sort ??</Text>
+        <TouchableOpacity
+          style={styles.filterBtn}
+          onPress={() => Alert.alert('Sort', 'Sorting is coming soon. Products are currently shown by backend relevance.')}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={styles.filterBtnText}>Sort</Text>
+          <SvgActionsSort width={14} height={14} stroke={colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -146,6 +165,15 @@ export function ProductListingScreen({ route, navigation }: Props) {
           data={products}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.listContent}
+          ListEmptyComponent={
+            <View style={styles.emptyCard}>
+              <SvgIllustrationsEmptySearch width={110} height={90} />
+              <Text style={styles.emptyTitle}>No products listed yet</Text>
+              <Text style={styles.emptySub}>
+                Standalone hardware items for {categoryName} are not available right now. Check back soon or book a plumber visit.
+              </Text>
+            </View>
+          }
           renderItem={({ item }) => (
             <ProductCard
               id={item.id}
@@ -176,6 +204,7 @@ export function ProductListingScreen({ route, navigation }: Props) {
           </View>
         </TouchableOpacity>
       )}
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -196,9 +225,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,
@@ -223,6 +252,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   filterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: 9999,
@@ -237,6 +270,28 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: spacing.layout,
+  },
+  emptyCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: spacing.xl,
+    alignItems: 'center',
+    marginTop: spacing.md,
+  },
+  emptyTitle: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+    marginTop: spacing.md,
+  },
+  emptySub: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginTop: spacing.xs,
   },
   loader: {
     flex: 1,

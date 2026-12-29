@@ -1,45 +1,48 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
-import { ActiveJobScreen } from '../screens/jobs/ActiveJobScreen';
+import { JobsScreen } from '../screens/jobs/JobsScreen';
 import { EarningsScreen } from '../screens/business/EarningsScreen';
-import { MaterialRequestScreen } from '../screens/materials/MaterialRequestScreen';
+import { MaterialsScreen } from '../screens/materials/MaterialsScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { colors, spacing, typography } from '../theme';
+import { colors, shadows, spacing, typography } from '../theme';
 import { MainTabParamList } from '../types/navigation';
-
-import HomeIcon from '../assets/icons/home.svg';
-import JobsIcon from '../assets/icons/active-job.svg';
-import EarningsIcon from '../assets/icons/earnings.svg';
-import MaterialsIcon from '../assets/icons/material-request.svg';
-import ProfileIcon from '../assets/icons/profile.svg';
+import {
+  SvgNavHome,
+  SvgNavJobs,
+  SvgNavEarnings,
+  SvgMatPackageBox,
+  SvgNavProfile,
+} from '../assets/svg';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export function MainTabNavigator() {
   return (
     <Tab.Navigator
+      id="MainTab"
       initialRouteName="Home"
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: colors.stitchBlue,
+        tabBarInactiveTintColor: colors.textMuted, // Uses '#475569' (7.58:1 on white, passes >= 4.5:1)
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabBarLabel,
+        tabBarItemStyle: styles.tabBarItem,
         tabBarIcon: ({ color, focused }) => {
-          let IconComponent = HomeIcon;
+          let IconComponent = SvgNavHome;
           if (route.name === 'Home') {
-            IconComponent = HomeIcon;
+            IconComponent = SvgNavHome;
           } else if (route.name === 'Jobs') {
-            IconComponent = JobsIcon;
+            IconComponent = SvgNavJobs;
           } else if (route.name === 'Earnings') {
-            IconComponent = EarningsIcon;
+            IconComponent = SvgNavEarnings;
           } else if (route.name === 'Materials') {
-            IconComponent = MaterialsIcon;
+            IconComponent = SvgMatPackageBox;
           } else if (route.name === 'Profile') {
-            IconComponent = ProfileIcon;
+            IconComponent = SvgNavProfile;
           }
 
           return (
@@ -47,8 +50,8 @@ export function MainTabNavigator() {
               <IconComponent
                 width={22}
                 height={22}
-                stroke={color}
                 fill="none"
+                stroke={focused ? colors.stitchBlue : '#64748B'}
               />
             </View>
           );
@@ -62,7 +65,7 @@ export function MainTabNavigator() {
       />
       <Tab.Screen
         name="Jobs"
-        component={ActiveJobScreen as any}
+        component={JobsScreen}
         options={{ tabBarLabel: 'Jobs' }}
       />
       <Tab.Screen
@@ -72,7 +75,7 @@ export function MainTabNavigator() {
       />
       <Tab.Screen
         name="Materials"
-        component={MaterialRequestScreen as any}
+        component={MaterialsScreen}
         options={{ tabBarLabel: 'Materials' }}
       />
       <Tab.Screen
@@ -86,16 +89,35 @@ export function MainTabNavigator() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1.5,
-    borderTopColor: colors.border,
-    height: 64,
-    paddingBottom: spacing.xs,
-    paddingTop: spacing.xs,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    height: Platform.OS === 'web' ? 74 : Platform.OS === 'android' ? 74 : 72,
+    minHeight: Platform.OS === 'web' ? 74 : Platform.OS === 'android' ? 74 : 72,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 1080 : undefined,
+    alignSelf: 'center',
+    flexShrink: 0,
+    paddingBottom: 14,
+    paddingTop: 6,
+    overflow: 'visible',
+    ...(Platform.OS === 'web' ? ({ marginHorizontal: 'auto' } as any) : null),
+    ...shadows.md,
+  },
+  tabBarItem: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 2,
+    height: 'auto' as any,
+    minHeight: 54,
   },
   tabBarLabel: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.bold,
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
+    marginBottom: 0,
+    lineHeight: 16,
+    height: 'auto' as any,
   },
   iconWrapper: {
     alignItems: 'center',

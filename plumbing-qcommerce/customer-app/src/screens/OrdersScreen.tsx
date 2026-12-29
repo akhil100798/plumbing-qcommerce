@@ -16,6 +16,7 @@ import { colors, spacing, typography } from '../theme';
 import { OrderRepository } from '../services/orders/orderRepository';
 import { RootState } from '../redux/store';
 import { setProductOrders, setServiceOrders } from '../redux/slices/ordersSlice';
+import { WebContainer } from '../components/common/WebContainer';
 
 interface DisplayOrderItem {
   id: number;
@@ -74,7 +75,7 @@ export function OrdersScreen({ navigation }: any) {
       id: o.id,
       displayId: `SO-${o.id}`,
       title: o.description || 'Plumbing Service',
-      price: o.totalCharge || o.baseCharge || 199,
+      price: Number((o as any).totalAmount ?? o.totalCharge ?? o.baseCharge ?? 0),
       date: o.createdAt ? new Date(o.createdAt).toLocaleDateString() : 'Recent',
       status: o.status,
       type: 'service' as const,
@@ -103,6 +104,7 @@ export function OrdersScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <Text style={styles.title}>Your Orders</Text>
       </View>
@@ -151,6 +153,7 @@ export function OrdersScreen({ navigation }: any) {
           )}
         />
       )}
+      </WebContainer>
     </SafeAreaView>
   );
 }

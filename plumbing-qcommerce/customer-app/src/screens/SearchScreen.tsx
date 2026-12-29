@@ -12,6 +12,8 @@ import {
 import { SearchBar } from '../components/common/SearchBar';
 import { colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
+import { SvgNavigationArrowLeft, SvgEcommerceTrending } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Search'>;
 
@@ -39,15 +41,19 @@ export function SearchScreen({ navigation }: Props) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
+      setError('');
       return;
     }
 
     const delayDebounce = setTimeout(async () => {
       setLoading(true);
+      setError('');
       try {
         const response = await apiClient.get<any[]>('/catalog/search', {
           params: { q: query },
@@ -55,13 +61,14 @@ export function SearchScreen({ navigation }: Props) {
         setResults(response.data);
       } catch (err) {
         console.error('Failed to search products', err);
+        setError('Search is temporarily unavailable. Please retry.');
       } finally {
         setLoading(false);
       }
     }, 300);
 
     return () => clearTimeout(delayDebounce);
-  }, [query]);
+  }, [query, retryNonce]);
 
   const handleSelectSearch = (term: string) => {
     setQuery(term);
@@ -69,9 +76,16 @@ export function SearchScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.backButtonText}>←</Text>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <View style={styles.searchBarContainer}>
           <SearchBar
@@ -87,6 +101,13 @@ export function SearchScreen({ navigation }: Props) {
           {loading ? (
             <View style={styles.centerContainer}>
               <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+          ) : error ? (
+            <View style={styles.centerContainer}>
+              <Text style={styles.emptyText}>{error}</Text>
+              <TouchableOpacity style={styles.retryButton} onPress={() => setRetryNonce((value) => value + 1)}>
+                <Text style={styles.retryButtonText}>Retry</Text>
+              </TouchableOpacity>
             </View>
           ) : results.length === 0 ? (
             <View style={styles.centerContainer}>
@@ -152,7 +173,7 @@ export function SearchScreen({ navigation }: Props) {
                   style={styles.trendingItem}
                   onPress={() => handleSelectSearch(item)}
                 >
-                  <Text style={styles.trendingIcon}>📈</Text>
+                  <SvgEcommerceTrending width={18} height={18} stroke={colors.primary} />
                   <Text style={styles.trendingText}>{item}</Text>
                 </TouchableOpacity>
               ))}
@@ -160,6 +181,7 @@ export function SearchScreen({ navigation }: Props) {
           </View>
         </ScrollView>
       )}
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -180,9 +202,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,
@@ -256,5 +278,16 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: typography.fontSize.sm,
     color: colors.textMuted,
+  },
+  retryButton: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+  },
+  retryButtonText: {
+    color: colors.surface,
+    fontWeight: typography.fontWeight.bold,
   },
 });

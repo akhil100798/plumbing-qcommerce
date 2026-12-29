@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -15,6 +17,7 @@ import io, { Socket } from 'socket.io-client';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { StoreCard } from '../components/cards/StoreCard';
+import { FeaturedProductCard } from '../components/cards/FeaturedProductCard';
 import { SearchBar } from '../components/common/SearchBar';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AuthRepository } from '../services/auth/authRepository';
@@ -29,23 +32,30 @@ import { addToCart as addToCartAction, clearCart as clearCartAction, setStoreId 
 import { loginStart, loginSuccess, loginFailure, logout } from '../redux/slices/authSlice';
 import { startSearching, stopSearching, setActiveJob, setBookingConfig } from '../redux/slices/plumbersSlice';
 import { setActiveProductOrder, updateProductOrderStatus } from '../redux/slices/ordersSlice';
+import { setSelectedAddress } from '../redux/slices/addressSlice';
 import { AppIcon } from '../components/common/AppIcon';
 import { IconBadge } from '../components/common/IconBadge';
 import { AnimatedBanner } from '../components/common/AnimatedBanner';
+import {
+  SvgNavigationChevronDown,
+  SvgPlumbingToilet,
+  SvgPlumbingWaterPump,
+  SvgCategoriesWaterTanks,
+  SvgStatusLightning,
+  SvgEcommerceStore,
+  SvgPaymentsShieldSecure,
+} from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 import LocationPinIcon from '../assets/icons/location-pin.svg';
 import NotificationIcon from '../assets/icons/notification.svg';
 import PipeLeakIcon from '../assets/icons/pipe-leak.svg';
 import TapRepairIcon from '../assets/icons/tap-repair.svg';
-import ToiletRepairIcon from '../assets/icons/drain-cleaning.svg';
-import WaterTankIcon from '../assets/icons/water-heater.svg';
-import MotorRepairIcon from '../assets/icons/repair.svg';
 import PlusIcon from '../assets/icons/plus.svg';
 import SplashHero from '../assets/illustrations/customer-splash-hero.svg';
 import PlumberHero from '../assets/illustrations/plumber-service-hero.svg';
 
 const EDGE_UNAVAILABLE_MESSAGE = 'Nearby plumber live tracking is not configured in staging.';
-const CUSTOMER_ID = 'cust_999';
 
 type BookingMode = 'quick' | 'store' | 'expert';
 
@@ -98,30 +108,43 @@ const serviceOptions: ServiceOption[] = [
   },
 ];
 
-const categories = ['Leak repair', 'Drain clean', 'Tap install', 'Bathroom', 'Motor pump'];
+interface ServiceCategoryItem {
+  id: string; // canonical backend enum: pipe, tap, toilet, tank, motor, other
+  name: string; // display label
+  iconName?: string;
+}
+
+const categories: ServiceCategoryItem[] = [
+  { id: 'pipe', name: 'Leak repair' },
+  { id: 'tap', name: 'Drain clean' },
+  { id: 'tap', name: 'Tap install' },
+  { id: 'toilet', name: 'Bathroom' },
+  { id: 'motor', name: 'Motor pump' },
+];
 
 interface HomeCategory {
   id: number;
   name: string;
   iconName: string;
+  categoryValue: string;
 }
 
 const homeCategories: HomeCategory[] = [
-  { id: 1, name: 'Pipe Leakage', iconName: 'pipe-leak' },
-  { id: 2, name: 'Tap Repair', iconName: 'tap-repair' },
-  { id: 3, name: 'Toilet Repair', iconName: 'drain-cleaning' },
-  { id: 4, name: 'Water Tank', iconName: 'water-heater' },
-  { id: 5, name: 'Motor Repair', iconName: 'repair' },
-  { id: 6, name: 'More', iconName: 'plus' },
+  { id: 1, name: 'Pipe Leakage', iconName: 'pipe-leak', categoryValue: 'pipe' },
+  { id: 2, name: 'Tap Repair', iconName: 'tap-repair', categoryValue: 'tap' },
+  { id: 3, name: 'Toilet Repair', iconName: 'drain-cleaning', categoryValue: 'toilet' },
+  { id: 4, name: 'Water Tank', iconName: 'water-heater', categoryValue: 'tank' },
+  { id: 5, name: 'Motor Repair', iconName: 'repair', categoryValue: 'motor' },
+  { id: 6, name: 'More', iconName: 'plus', categoryValue: 'other' },
 ];
 
 const getCategoryIcon = (iconName: string) => {
   switch (iconName) {
     case 'pipe-leak': return PipeLeakIcon;
     case 'tap-repair': return TapRepairIcon;
-    case 'drain-cleaning': return ToiletRepairIcon;
-    case 'water-heater': return WaterTankIcon;
-    case 'repair': return MotorRepairIcon;
+    case 'drain-cleaning': return SvgPlumbingToilet;
+    case 'water-heater': return SvgCategoriesWaterTanks;
+    case 'repair': return SvgPlumbingWaterPump;
     case 'plus': return PlusIcon;
     default: return PipeLeakIcon;
   }
@@ -134,6 +157,7 @@ interface Product {
   name: string;
   description: string;
   price: number;
+  imageUrl?: string | null;
   categoryName: string;
 }
 
@@ -147,7 +171,13 @@ export function HomeScreen({ navigation }: any) {
   const isSearching = useSelector((state: RootState) => state.plumbers.isSearching);
   const activeJob = useSelector((state: RootState) => state.plumbers.activeJob);
   const selectedMode = useSelector((state: RootState) => state.plumbers.selectedMode);
-  const selectedCategory = useSelector((state: RootState) => state.plumbers.selectedCategory || categories[0]);
+  // Redux selectedCategory stores either the canonical category value (e.g. 'pipe') or display name
+  const rawSelectedCategory = useSelector((state: RootState) => state.plumbers.selectedCategory);
+  const activeCategoryItem = categories.find(
+    (c) => c.name === rawSelectedCategory || c.id === rawSelectedCategory
+  ) || categories[0];
+  const selectedCategory = activeCategoryItem.id; // always valid backend enum: 'pipe', 'tap', 'toilet', 'tank', 'motor', 'other'
+  const selectedCategoryLabel = activeCategoryItem.name;
   const currentUser = useSelector((state: RootState) => state.auth.user);
 
   // Product Catalog State
@@ -166,6 +196,10 @@ export function HomeScreen({ navigation }: any) {
 
   // Notifications state for badge count
   const unreadCount = useSelector((state: RootState) => state.notifications.unreadCount);
+  const addresses = useSelector((state: RootState) => state.address.addresses);
+  const selectedAddressId = useSelector((state: RootState) => state.address.selectedId);
+  const [locationModalVisible, setLocationModalVisible] = useState(false);
+  const selectedAddress = addresses.find((a) => a.id === selectedAddressId) ?? null;
 
   // Phase 3: Plumber mid-job material request payment
   const [materialPaymentRequest, setMaterialPaymentRequest] = useState<MaterialPaymentRequest | null>(null);
@@ -182,10 +216,15 @@ export function HomeScreen({ navigation }: any) {
 
   // Load nearby stores from backend
   useEffect(() => {
+    if (!token) {
+      setNearbyStores([]);
+      return;
+    }
+
     StoreRepository.getAllStores()
-      .then(data => setNearbyStores(data.filter(s => s.active)))
+      .then(data => setNearbyStores(data.filter(s => s.active !== false)))
       .catch(err => console.log('Failed to fetch stores:', err));
-  }, []);
+  }, [token]);
 
   // WebSockets Setup
   useEffect(() => {
@@ -198,7 +237,9 @@ export function HomeScreen({ navigation }: any) {
     setSocket(newSocket);
 
     newSocket.on('connect', () => {
-      newSocket.emit('register_customer', { customerId: CUSTOMER_ID });
+      if (currentUser?.id != null) {
+        newSocket.emit('register_customer', { customerId: currentUser.id });
+      }
     });
 
     newSocket.on('PLUMBER_ASSIGNED', (data: ActiveJob) => {
@@ -218,7 +259,7 @@ export function HomeScreen({ navigation }: any) {
       Alert.alert('Delivery Rider Assigned', `${data.deliveryPartnerName} has picked up your materials and is out for delivery!`);
     });
 
-    // Phase 3: Plumber requested parts mid-job � show payment approval card
+    // Phase 3: Plumber requested parts mid-job  show payment approval card
     newSocket.on('MATERIAL_PAYMENT_REQUIRED', (data: MaterialPaymentRequest) => {
       console.log('Received MATERIAL_PAYMENT_REQUIRED:', data);
       setMaterialPaymentRequest(data);
@@ -307,19 +348,28 @@ export function HomeScreen({ navigation }: any) {
     }
 
     if (!token) {
-      Alert.alert('Authentication Error', 'Not logged in. Please try again.');
+      Alert.alert(
+        'Sign in required',
+        'Please sign in before checking out your materials.',
+        [{ text: 'Sign in', onPress: () => navigation.navigate('Auth', { screen: 'Login' }) }]
+      );
+      return;
+    }
+
+    const selectedStoreId = cartStoreId ?? nearbyStores[0]?.id;
+    if (!selectedStoreId) {
+      Alert.alert('No store selected', 'Please select a store and add items to your cart before checking out.');
       return;
     }
 
     if (!cartStoreId) {
-      Alert.alert('No store selected', 'Please select a store and add items to your cart before checking out.');
-      return;
+      dispatch(setStoreIdAction(selectedStoreId));
     }
 
     setIsCheckingOut(true);
     try {
       const result = await CartRepository.reserveStock({
-        storeId: cartStoreId,
+        storeId: selectedStoreId,
         items: items
       });
 
@@ -383,8 +433,8 @@ export function HomeScreen({ navigation }: any) {
       setIsApprovingPayment(false);
       setMaterialPaymentRequest(null);
       Alert.alert(
-        '�S& Payment Approved!',
-        'Parts are being dispatched to your plumber�"s location. Work will resume shortly.'
+        'Payment Approved!',
+        'Parts are being dispatched to your plumber\'s location. Work will resume shortly.'
       );
     } catch (err: any) {
       setIsApprovingPayment(false);
@@ -393,45 +443,25 @@ export function HomeScreen({ navigation }: any) {
   };
 
   const requestNearbyPlumber = async () => {
+    if (!token) {
+      Alert.alert(
+        'Sign in required',
+        'Please sign in before requesting a plumber.',
+        [{ text: 'Sign in', onPress: () => navigation.navigate('Auth', { screen: 'Login' }) }]
+      );
+      return;
+    }
+
     dispatch(startSearching());
     try {
-      if (!edgeServerUrl) {
-        const order = await PlumberRepository.createServiceOrder({
-          description: `${selectedCategory} - ${selectedService.title}`,
-          latitude: 17.4485,
-          longitude: 78.3741,
-          requestType:
-            selectedMode === 'store'
-              ? 'STORE_ROUTED'
-              : selectedMode === 'expert'
-              ? 'DIRECT_PLUMBER'
-              : 'NEARBY_AUTO',
-        });
-
-        dispatch(stopSearching());
-        dispatch(
-          setActiveJob({
-            plumberId: order.plumber?.id ? String(order.plumber.id) : `order_${order.id}`,
-            message: `Service order #${order.id} created. It is now visible in the plumber app.`,
-          })
-        );
-        Alert.alert(
-          'Request sent',
-          `Service order #${order.id} was created and sent to the plumber workflow.`
-        );
-        return;
-      }
-
-      const result = await PlumberRepository.requestNearbyPlumber({
-        customerId: currentUser?.id ?? 0,
-        longitude: -122.4194,
-        latitude: 37.7749,
-        requestType: selectedMode,
-        category: selectedCategory,
-      });
-
       dispatch(stopSearching());
-      Alert.alert('Broadcast Completed', result.message || 'Job broadcasted to nearby plumbers.');
+      navigation.navigate('PlumberConfirmation', {
+        issueType: `${selectedCategoryLabel} - ${selectedService.title}`,
+        issueCategory: selectedCategory,
+        description: `${selectedCategoryLabel} - ${selectedService.title}`,
+        urgency: 'URGENT',
+        scheduledFor: null,
+      });
     } catch (error: any) {
       dispatch(stopSearching());
       Alert.alert('Connection issue', error.message || 'Could not reach the dispatch service.');
@@ -447,8 +477,11 @@ export function HomeScreen({ navigation }: any) {
     if (category.name === 'More') {
       navigation.navigate('Categories');
     } else {
-      dispatch(setBookingConfig({ mode: selectedMode, category: category.name }));
-      navigation.navigate('PlumberConfirmation', { issueType: category.name });
+      dispatch(setBookingConfig({ mode: selectedMode, category: category.categoryValue }));
+      navigation.navigate('ServiceDetail', {
+        title: category.name,
+        categoryValue: category.categoryValue,
+      });
     }
   };
 
@@ -457,9 +490,10 @@ export function HomeScreen({ navigation }: any) {
     const trackingPartner = activeProductOrder.deliveryPartnerName;
     return (
       <SafeAreaView style={styles.container}>
+        <WebContainer>
         <ScrollView contentContainerStyle={styles.trackingContent}>
           <View style={[styles.hero, { backgroundColor: '#1E3A8A' }]}>
-            <Text style={[styles.brand, { color: '#93C5FD' }]}>PlumbCommerce Quick-Commerce</Text>
+            <Text style={[styles.brand, { color: '#93C5FD' }]}>FixKart Quick-Commerce</Text>
             <Text style={styles.heroTitle}>Track Materials Order #{activeProductOrder.id}</Text>
             <Text style={[styles.heroSub, { color: '#BFDBFE' }]}>Hyperlocal delivery in 30-45 minutes</Text>
           </View>
@@ -534,6 +568,7 @@ export function HomeScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
         </ScrollView>
+        </WebContainer>
       </SafeAreaView>
     );
   }
@@ -542,11 +577,12 @@ export function HomeScreen({ navigation }: any) {
   if (activeJob) {
     return (
       <SafeAreaView style={styles.container}>
+        <WebContainer>
         <ScrollView contentContainerStyle={styles.trackingContent}>
-          {/* Phase 3: Material Payment Approval Card � floats at top if request is pending */}
+          {/* Phase 3: Material Payment Approval Card -> floats at top if request is pending */}
           {materialPaymentRequest && (
             <View style={styles.materialApprovalCard}>
-              <Text style={styles.materialApprovalEyebrow}>�x� Parts Needed by Your Plumber</Text>
+              <Text style={styles.materialApprovalEyebrow}>Parts Needed by Your Plumber</Text>
               <Text style={styles.materialApprovalTitle}>{materialPaymentRequest.plumberName} needs supplies</Text>
               <Text style={styles.materialApprovalMsg}>{materialPaymentRequest.message}</Text>
               <View style={styles.materialApprovalAmountRow}>
@@ -575,9 +611,9 @@ export function HomeScreen({ navigation }: any) {
           )}
 
           <View style={styles.hero}>
-            <Text style={styles.brand}>PlumbCommerce</Text>
+            <Text style={styles.brand}>FixKart</Text>
             <Text style={styles.heroTitle}>Your plumber is on the way</Text>
-            <Text style={styles.heroSub}>Live assignment for {selectedCategory.toLowerCase()}.</Text>
+            <Text style={styles.heroSub}>Live assignment for {selectedCategoryLabel.toLowerCase()}.</Text>
           </View>
 
           <View style={styles.mapPanel}>
@@ -589,8 +625,8 @@ export function HomeScreen({ navigation }: any) {
               <Text style={styles.pinText}>Pro</Text>
             </View>
             <View style={styles.etaBadge}>
-              <Text style={styles.etaNumber}>9 min</Text>
-              <Text style={styles.etaLabel}>estimated arrival</Text>
+              <Text style={styles.etaNumber}>Live</Text>
+              <Text style={styles.etaLabel}>ETA updating</Text>
             </View>
           </View>
 
@@ -601,7 +637,7 @@ export function HomeScreen({ navigation }: any) {
               </View>
               <View style={styles.partnerCopy}>
                 <Text style={styles.partnerName}>Partner {activeJob.plumberId ?? 'assigned'}</Text>
-                <Text style={styles.partnerMeta}>Verified plumber - 4.8 rating - Tools ready</Text>
+                <Text style={styles.partnerMeta}>Verified service partner</Text>
               </View>
               <Text style={styles.statusPill}>En route</Text>
             </View>
@@ -612,23 +648,47 @@ export function HomeScreen({ navigation }: any) {
               <Text style={styles.timelineItemMuted}>Inspection and quote pending</Text>
             </View>
 
-            <TouchableOpacity style={styles.secondaryButton} onPress={() => dispatch(setActiveJob(null))}>
+            <TouchableOpacity
+              style={styles.secondaryButton}
+              onPress={async () => {
+                const orderId = (activeJob as any)?.orderId ?? (activeJob as any)?.id;
+                if (orderId) {
+                  try {
+                    await OrderRepository.cancelServiceOrder(Number(orderId));
+                  } catch (err: any) {
+                    Alert.alert('Cancel failed', err?.message || 'Could not cancel request on backend.');
+                    return;
+                  }
+                }
+                dispatch(setActiveJob(null));
+              }}
+            >
               <Text style={styles.secondaryButtonText}>Cancel request</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
+        </WebContainer>
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
-        <View style={styles.locationSelector}>
+        <TouchableOpacity
+          style={styles.locationSelector}
+          onPress={() => setLocationModalVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Select delivery location"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
           <AppIcon icon={LocationPinIcon} size={18} color={colors.primary} />
-          <Text style={styles.locationTitle}>Hyderabad</Text>
-          <Text style={styles.dropdownArrow}>��</Text>
-        </View>
+          <Text style={styles.locationTitle} numberOfLines={1}>
+            {selectedAddress ? selectedAddress.label : 'Select location'}
+          </Text>
+          <SvgNavigationChevronDown width={14} height={14} stroke={colors.textPrimary} />
+        </TouchableOpacity>
         <IconBadge count={unreadCount}>
           <TouchableOpacity
             style={styles.notificationBell}
@@ -643,8 +703,8 @@ export function HomeScreen({ navigation }: any) {
         <View style={styles.greetingSection}>
           <Text style={styles.greetingText}>Good Evening,</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={styles.profileName}>Akhil</Text>
-            <Text style={[styles.greetingText, { marginLeft: 6 }]}>�x9</Text>
+            <Text style={styles.profileName}>{currentUser?.fullName || 'Guest'}</Text>
+            
           </View>
         </View>
 
@@ -660,6 +720,7 @@ export function HomeScreen({ navigation }: any) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          {...({ role: 'region', 'aria-label': 'Promotions carousel' } as any)}
           style={styles.promoCarousel}
           contentContainerStyle={styles.promoCarouselContent}
         >
@@ -673,8 +734,8 @@ export function HomeScreen({ navigation }: any) {
             style={styles.promoBanner}
           />
           <AnimatedBanner
-            title="50% OFF first task"
-            subtitle="Book trusted services today. Use code FIX50"
+            title="Need a Verified Plumber?"
+            subtitle="Transparent inspection & quote before repair work begins"
             illustration={<SplashHero width={100} height={80} />}
             ctaText="Book Now"
             onCtaPress={() => navigation.navigate('BookPlumber')}
@@ -702,10 +763,57 @@ export function HomeScreen({ navigation }: any) {
           </View>
         </View>
 
+        <View style={styles.featuredSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Featured Products</Text>
+            <TouchableOpacity
+              style={styles.seeAllBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => navigation.navigate('ProductListing', { categoryId: 0, categoryName: 'All Products' })}
+              accessibilityRole="button"
+              accessibilityLabel="Browse all products"
+            >
+              <Text style={styles.seeAllLink}>See all</Text>
+            </TouchableOpacity>
+          </View>
+          {Array.isArray(products) && products.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.featuredRail}
+            >
+              {products.map((p) => (
+                <FeaturedProductCard
+                  key={p.id}
+                  id={p.id}
+                  name={p.name}
+                  price={p.price}
+                  categoryName={p.categoryName}
+                  imageUrl={p.imageUrl}
+                  quantityInCart={cart[p.id] || 0}
+                  onAdd={() => addToCart(p.id)}
+                  onPress={() => navigation.navigate('ProductDetails', { productId: p.id })}
+                />
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={styles.emptyMaterialsCard}>
+              <Text style={styles.emptyMaterialsTitle}>Materials catalog coming soon</Text>
+              <Text style={styles.emptyMaterialsSub}>
+                No standalone parts are listed right now. Nearby hardware stores can supply materials during your booked visit.
+              </Text>
+            </View>
+          )}
+        </View>
+
         <View style={styles.storesSection}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>Nearby Stores</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Main', { screen: 'StoreTab' })}>
+            <TouchableOpacity
+              style={styles.seeAllBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => navigation.navigate('Main', { screen: 'StoreTab' })}
+            >
               <Text style={styles.seeAllLink}>See all</Text>
             </TouchableOpacity>
           </View>
@@ -732,12 +840,12 @@ export function HomeScreen({ navigation }: any) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRail}>
           {categories.map((category) => (
             <Pressable
-              key={category}
-              style={[styles.categoryChip, selectedCategory === category && styles.categoryChipActive]}
-              onPress={() => dispatch(setBookingConfig({ mode: selectedMode, category }))}
+              key={category.name}
+              style={[styles.categoryChip, selectedCategoryLabel === category.name && styles.categoryChipActive]}
+              onPress={() => dispatch(setBookingConfig({ mode: selectedMode, category: category.name }))}
             >
-              <Text style={[styles.categoryText, selectedCategory === category && styles.categoryTextActive]}>
-                {category}
+              <Text style={[styles.categoryText, selectedCategoryLabel === category.name && styles.categoryTextActive]}>
+                {category.name}
               </Text>
             </Pressable>
           ))}
@@ -749,8 +857,8 @@ export function HomeScreen({ navigation }: any) {
             <Text style={styles.promiseLabel}>avg response</Text>
           </View>
           <View style={styles.promiseCard}>
-            <Text style={styles.promiseValue}>Rs. 0</Text>
-            <Text style={styles.promiseLabel}>hidden fees</Text>
+            <Text style={styles.promiseValue}>Upfront</Text>
+            <Text style={styles.promiseLabel}>quote before work</Text>
           </View>
           <View style={styles.promiseCard}>
             <Text style={styles.promiseValue}>24/7</Text>
@@ -769,7 +877,13 @@ export function HomeScreen({ navigation }: any) {
                 onPress={() => dispatch(setBookingConfig({ mode: option.id, category: selectedCategory }))}
               >
                 <View style={[styles.modeIcon, { backgroundColor: option.accent }]}>
-                  <Text style={styles.modeIconText}>{option.title.slice(0, 1)}</Text>
+                  {option.id === 'quick' ? (
+                    <SvgStatusLightning width={20} height={20} stroke="#FFFFFF" />
+                  ) : option.id === 'store' ? (
+                    <SvgEcommerceStore width={20} height={20} stroke="#FFFFFF" />
+                  ) : (
+                    <SvgPaymentsShieldSecure width={20} height={20} stroke="#FFFFFF" />
+                  )}
                 </View>
                 <View style={styles.modeCopy}>
                   <Text style={styles.modeTitle}>{option.title}</Text>
@@ -789,21 +903,30 @@ export function HomeScreen({ navigation }: any) {
 
         <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Order Materials (Q-Commerce)</Text>
         <View style={styles.productList}>
-          {Array.isArray(products) && products.map((p) => {
-            const count = cart[p.id] || 0;
-            return (
-              <View key={p.id} style={styles.productCard}>
-                <View style={styles.productInfo}>
-                  <Text style={styles.productName}>{p.name}</Text>
-                  <Text style={styles.productPrice}>Rs. {p.price}</Text>
-                  <Text style={styles.productCategory}>{p.categoryName}</Text>
+          {Array.isArray(products) && products.length > 0 ? (
+            products.map((p) => {
+              const count = cart[p.id] || 0;
+              return (
+                <View key={p.id} style={styles.productCard}>
+                  <View style={styles.productInfo}>
+                    <Text style={styles.productName}>{p.name}</Text>
+                    <Text style={styles.productPrice}>Rs. {p.price}</Text>
+                    <Text style={styles.productCategory}>{p.categoryName}</Text>
+                  </View>
+                  <TouchableOpacity style={styles.addButton} onPress={() => addToCart(p.id)}>
+                    <Text style={styles.addButtonText}>{count > 0 ? `Add More (${count})` : 'Add'}</Text>
+                  </TouchableOpacity>
                 </View>
-                <TouchableOpacity style={styles.addButton} onPress={() => addToCart(p.id)}>
-                  <Text style={styles.addButtonText}>{count > 0 ? `Add More (${count})` : 'Add'}</Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })}
+              );
+            })
+          ) : (
+            <View style={styles.emptyMaterialsCard}>
+              <Text style={styles.emptyMaterialsTitle}>Materials catalog coming soon</Text>
+              <Text style={styles.emptyMaterialsSub}>
+                No standalone parts are listed right now. Nearby hardware stores can supply materials during your booked visit.
+              </Text>
+            </View>
+          )}
         </View>
 
         {Object.values(cart).some(c => c > 0) && (
@@ -814,7 +937,12 @@ export function HomeScreen({ navigation }: any) {
                 {Object.values(cart).reduce((a, b) => a + b, 0)} Items Selected
               </Text>
             </View>
-            <TouchableOpacity style={[styles.primaryButton, { backgroundColor: '#2563EB' }]} onPress={handleCheckout}>
+            <TouchableOpacity
+              style={[styles.primaryButton, { backgroundColor: '#2563EB' }]}
+              accessibilityRole="button"
+              accessibilityLabel="Buy now"
+              onPress={() => navigation.navigate('Cart')}
+            >
               <Text style={styles.primaryButtonText}>Buy Now</Text>
             </TouchableOpacity>
           </View>
@@ -837,18 +965,66 @@ export function HomeScreen({ navigation }: any) {
             )}
           </TouchableOpacity>
         </View>
-
-        {/* Temporary Logout button for testing Auth flows */}
-        <TouchableOpacity
-          style={[styles.secondaryButton, { marginTop: 24 }]}
-          onPress={() => {
-            dispatch(logout());
-            navigation.navigate('Auth', { screen: 'Login' });
-          }}
-        >
-          <Text style={styles.secondaryButtonText}>Logout / Return to Login</Text>
-        </TouchableOpacity>
       </ScrollView>
+
+      <Modal
+        visible={locationModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLocationModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>Select Delivery Location</Text>
+            {addresses.length === 0 ? (
+              <Text style={styles.modalEmptyText}>
+                No saved addresses yet. Add one for faster bookings and deliveries.
+              </Text>
+            ) : (
+              addresses.map((addr) => {
+                const isSelected = addr.id === selectedAddressId;
+                return (
+                  <TouchableOpacity
+                    key={addr.id}
+                    style={[styles.modalAddressRow, isSelected && styles.modalAddressRowSelected]}
+                    onPress={() => {
+                      dispatch(setSelectedAddress(addr.id));
+                      setLocationModalVisible(false);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select address ${addr.label}`}
+                  >
+                    <Text style={styles.modalAddressLabel}>{addr.label}</Text>
+                    <Text style={styles.modalAddressLine} numberOfLines={2}>
+                      {addr.addressLine}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })
+            )}
+            <TouchableOpacity
+              style={styles.modalPrimaryBtn}
+              onPress={() => {
+                setLocationModalVisible(false);
+                navigation.navigate('AddressManagement', { openAddForm: true });
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Add new address"
+            >
+              <Text style={styles.modalPrimaryBtnText}>+ Add New Address</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modalCancelBtn}
+              onPress={() => setLocationModalVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close location picker"
+            >
+              <Text style={styles.modalCancelBtnText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -879,9 +1055,11 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   notificationBell: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,
@@ -972,6 +1150,84 @@ const styles = StyleSheet.create({
   whatNeedSection: {
     marginBottom: spacing.lg,
   },
+  featuredSection: {
+    marginBottom: spacing.lg,
+  },
+  featuredRail: {
+    gap: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.layout,
+  },
+  modalSheet: {
+    width: '100%',
+    maxWidth: 440,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  modalTitle: {
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
+  },
+  modalEmptyText: {
+    fontSize: typography.fontSize.sm,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    marginBottom: spacing.xs,
+  },
+  modalAddressRow: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: spacing.md,
+    backgroundColor: colors.background,
+  },
+  modalAddressRowSelected: {
+    borderColor: colors.primary,
+    backgroundColor: '#EFF6FF',
+  },
+  modalAddressLabel: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+  },
+  modalAddressLine: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  modalPrimaryBtn: {
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.xs,
+  },
+  modalPrimaryBtnText: {
+    color: colors.surface,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+  },
+  modalCancelBtn: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelBtnText: {
+    color: colors.textSecondary,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+  },
   categoriesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1016,6 +1272,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
   },
+  seeAllBtn: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   seeAllLink: {
     fontSize: typography.fontSize.sm,
     color: colors.primary,
@@ -1025,7 +1287,17 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   categoryRail: { gap: 10, paddingBottom: 16 },
-  categoryChip: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: '#E5E7EB' },
+  categoryChip: { 
+    backgroundColor: '#FFFFFF', 
+    borderRadius: 999, 
+    paddingHorizontal: 16, 
+    paddingVertical: 10, 
+    minHeight: 44, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    borderWidth: 1, 
+    borderColor: '#E5E7EB' 
+  },
   categoryChipActive: { backgroundColor: '#111827', borderColor: '#111827' },
   categoryText: { color: '#374151', fontSize: 14, fontWeight: '800' },
   categoryTextActive: { color: '#FFFFFF' },
@@ -1074,19 +1346,46 @@ const styles = StyleSheet.create({
   secondaryButton: { marginTop: 20, height: 52, borderRadius: 16, borderWidth: 1, borderColor: '#FCA5A5', alignItems: 'center', justifyContent: 'center' },
   secondaryButtonText: { color: '#DC2626', fontSize: 15, fontWeight: '900' },
   productList: { gap: 10, marginTop: 12, marginBottom: 15 },
+  emptyMaterialsCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  emptyMaterialsTitle: {
+    color: '#111827',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  emptyMaterialsSub: {
+    color: '#6B7280',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
+  },
   productCard: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'space-between' },
   productInfo: { flex: 1 },
   productName: { color: '#111827', fontSize: 16, fontWeight: '800' },
   productPrice: { color: '#11A683', fontSize: 14, fontWeight: '800', marginTop: 2 },
   productCategory: { color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginTop: 2, textTransform: 'uppercase' },
-  addButton: { backgroundColor: '#111827', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  addButton: { 
+    backgroundColor: '#111827', 
+    borderRadius: 10, 
+    paddingHorizontal: 12, 
+    paddingVertical: 8, 
+    minHeight: 44, 
+    minWidth: 48, 
+    justifyContent: 'center', 
+    alignItems: 'center' 
+  },
   addButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   otpInputContainer: { backgroundColor: '#EFF6FF', borderRadius: 18, padding: 16, marginTop: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: '#3B82F6' },
   otpInputLabel: { color: '#1D4ED8', fontSize: 14, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.5 },
   otpInputSub: { color: '#4B5563', fontSize: 12, fontWeight: '700', marginVertical: 6, lineHeight: 18 },
   otpInputRow: { flexDirection: 'row', gap: 10, marginTop: 8 },
   otpTextInput: { flex: 1, height: 52, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#BFDBFE', paddingHorizontal: 16, fontSize: 18, fontWeight: '900', color: '#1E3A8A', letterSpacing: 4, textAlign: 'center' },
-  // Phase 3 � Material Payment Approval Card
+  // Phase 3 - Material Payment Approval Card
   materialApprovalCard: { margin: 18, marginBottom: 0, backgroundColor: '#FFFBEB', borderRadius: 24, padding: 18, borderWidth: 2, borderColor: '#F59E0B' },
   materialApprovalEyebrow: { color: '#92400E', fontSize: 12, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.5 },
   materialApprovalTitle: { color: '#111827', fontSize: 20, fontWeight: '900', marginTop: 6 },
@@ -1102,13 +1401,16 @@ const styles = StyleSheet.create({
   promoCarousel: {
     marginVertical: spacing.md,
     height: 180,
+    overflow: 'hidden',
   },
   promoCarouselContent: {
     paddingHorizontal: spacing.layout,
     gap: spacing.md,
+    ...(Platform.OS === 'web' ? ({ flexGrow: 1 } as any) : null),
   },
   promoBanner: {
     width: 320,
     height: 160,
+    ...(Platform.OS === 'web' ? ({ flexGrow: 1, minWidth: 320, maxWidth: 512 } as any) : null),
   },
 });

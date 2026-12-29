@@ -1,12 +1,47 @@
 import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { tokenStorage } from './tokenStorage';
 
-const EXPLICIT_BACKEND_URL = process.env.EXPO_PUBLIC_API_BASE_URL || process.env.EXPO_PUBLIC_BACKEND_URL;
-const RAW_BACKEND_URL = EXPLICIT_BACKEND_URL || 'http://localhost:8081';
-const BACKEND_URL = RAW_BACKEND_URL.replace(/\/api\/v1\/?$/, '').replace(/\/$/, '');
+export function resolveApiBaseUrl(env?: Record<string, string | undefined>): string {
+  const explicit = env
+    ? (env.EXPO_PUBLIC_API_BASE_URL || env.EXPO_PUBLIC_BACKEND_URL)
+    : (process.env.EXPO_PUBLIC_API_BASE_URL || process.env.EXPO_PUBLIC_BACKEND_URL);
+
+  const envAppEnv = env ? env.EXPO_PUBLIC_APP_ENV : process.env.EXPO_PUBLIC_APP_ENV;
+  const envVercelEnv = env ? env.VERCEL_ENV : process.env.VERCEL_ENV;
+  const envNodeEnv = env ? env.NODE_ENV : process.env.NODE_ENV;
+
+  const isStagingOrPreview = envAppEnv === 'staging'
+    || envAppEnv === 'preview'
+    || envVercelEnv === 'preview';
+
+  if (explicit && explicit.trim()) {
+    const cleaned = explicit.trim().replace(/\/api\/v1\/?$/, '').replace(/\/$/, '');
+    if (isStagingOrPreview && cleaned.includes('plumbing-qcommerce.onrender.com')) {
+      throw new Error(
+        'CRITICAL CONFIGURATION ERROR: Staging/preview build cannot target production backend URL (https://plumbing-qcommerce.onrender.com)!'
+      );
+    }
+    return cleaned;
+  }
+
+  if (isStagingOrPreview) {
+    throw new Error(
+      'CRITICAL CONFIGURATION ERROR: EXPO_PUBLIC_API_BASE_URL is required for staging/preview builds. Silent fallback to production backend is strictly prohibited!'
+    );
+  }
+
+  if (envNodeEnv === 'development' || envNodeEnv === 'test') {
+    return 'http://localhost:8085';
+  }
+
+  return 'https://plumbing-qcommerce.onrender.com';
+}
+
+const BACKEND_URL = resolveApiBaseUrl();
 
 export const apiClient = axios.create({
   baseURL: `${BACKEND_URL}/api/v1`,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -59,11 +94,18 @@ export const getAuthToken = async () => {
   return authToken;
 };
 
+export const getApiBaseUrl = () => apiClient.defaults.baseURL || `${BACKEND_URL}/api/v1`;
+
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const token = await getAuthToken();
-    if (token && config.headers) {
+    if (config.headers) {
+      if (!config.headers['X-Correlation-ID']) {
+        config.headers['X-Correlation-ID'] = `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      }
+      if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
     }
     return config;
   },
@@ -75,7 +117,13 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (error.response?.status === 401 && !originalRequest._retry && originalRequest.url !== '/auth/refresh') {
+    const isAuthAttempt =
+      originalRequest.url === '/auth/refresh' ||
+      originalRequest.url === '/auth/login' ||
+      originalRequest.url === '/auth/register' ||
+      originalRequest.url === '/auth/google';
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthAttempt) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -137,6 +185,8 @@ apiClient.interceptors.response.use(
       message,
     });
 
-    return Promise.reject(new Error(message));
+    const apiError = new Error(message) as Error & { status?: number };
+    apiError.status = error.response?.status;
+    return Promise.reject(apiError);
   }
 );

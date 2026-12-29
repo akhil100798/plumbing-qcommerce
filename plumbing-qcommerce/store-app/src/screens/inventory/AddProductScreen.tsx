@@ -1,37 +1,97 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  StatusBar,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Alert,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
+
+import { StoreIcon } from '../../components/common/StoreIcon';
+import { inventoryService } from '../../services/inventory/inventoryService';
+import { borderRadius, colors, spacing, typography } from '../../theme';
+import { Product } from '../../types';
 import { AppStackParamList } from '../../types/navigation';
-import ArrowLeftIcon from '../../assets/icons/arrow-left.svg';
-import SuccessCheckIcon from '../../assets/icons/success-check.svg';
-import WarehouseIcon from '../../assets/icons/warehouse.svg';
-import PlusIcon from '../../assets/icons/plus.svg';
-import { colors, borderRadius, spacing, typography } from '../../theme';
 
 export function AddProductScreen() {
   const navigation = useNavigation<NavigationProp<AppStackParamList>>();
-  const [productName, setProductName] = useState('Brass Ball Valve 1/2 inch');
-  const [sellingPrice, setSellingPrice] = useState('245');
-  const [mrp, setMrp] = useState('290');
-  const [stockQty, setStockQty] = useState('25');
-  const [reorderLevel, setReorderLevel] = useState('10');
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+  const [stockQty, setStockQty] = useState('');
+  const [reorderLevel, setReorderLevel] = useState('5');
+  const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSave = () => {
-    Alert.alert('Product Saved', 'Product has been saved successfully to store inventory.', [
-      { text: 'OK', onPress: () => navigation.navigate('Main', { screen: 'InventoryTab' }) },
-    ]);
+  const loadCatalog = useCallback(async () => {
+    setLoadingCatalog(true);
+    setCatalogError('');
+    try {
+      const items = await inventoryService.getCatalogProducts();
+      setCatalog(items);
+    } catch (err: any) {
+      setCatalog([]);
+      setCatalogError(err?.message || 'Failed to load catalog products.');
+    } finally {
+      setLoadingCatalog(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog]);
+
+  const selectedProduct = catalog.find((p) => p.id === selectedProductId) ?? null;
+
+  const goBackToInventory = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('Main', { screen: 'InventoryTab' });
+  };
+
+  const handleSave = async () => {
+    if (isSubmitting) return;
+    setFormError('');
+
+    if (!selectedProduct) {
+      setFormError('Please select a catalog product first.');
+      return;
+    }
+
+    const trimmedQty = stockQty.trim();
+    const parsedQty = Number(trimmedQty);
+    if (!trimmedQty || !Number.isInteger(parsedQty) || parsedQty < 0) {
+      setFormError('Please enter a valid initial stock quantity (0 or greater).');
+      return;
+    }
+
+    const trimmedThreshold = reorderLevel.trim();
+    const parsedThreshold = trimmedThreshold ? Number(trimmedThreshold) : 5;
+    if (!Number.isInteger(parsedThreshold) || parsedThreshold < 0) {
+      setFormError('Reorder alert level must be a whole number (0 or greater).');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await inventoryService.addCatalogProductToInventory({
+        productId: selectedProduct.id,
+        initialQuantity: parsedQty,
+        lowStockThreshold: parsedThreshold,
+      });
+      goBackToInventory();
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to add product to store inventory.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -41,185 +101,344 @@ export function AddProductScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate('Main', { screen: 'InventoryTab' }); }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <ArrowLeftIcon width={24} height={24} stroke={colors.textPrimary} />
+          <TouchableOpacity
+            onPress={goBackToInventory}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <StoreIcon name="arrow-left" size={20} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Add Product</Text>
-          <TouchableOpacity onPress={handleSave}>
-            <SuccessCheckIcon width={22} height={22} stroke={colors.textPrimary} />
-          </TouchableOpacity>
+          <View style={styles.headerButton} />
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-          <View style={styles.content}>
-            {/* Image picker */}
-            <Text style={styles.sectionLabel}>Add Product Images</Text>
-            <View style={styles.imageRow}>
-              <TouchableOpacity style={[styles.imageSlot, styles.imageSlotActive]} onPress={() => Alert.alert('Add Photo', 'Camera or Gallery picker opened.')}>
-                <PlusIcon width={20} height={20} stroke={colors.primary} />
-              </TouchableOpacity>
-              <View style={styles.imageSlot}>
-                <WarehouseIcon width={22} height={22} stroke={colors.textMuted} />
-              </View>
-              <View style={styles.imageSlot}>
-                <WarehouseIcon width={22} height={22} stroke={colors.textMuted} />
-              </View>
-              <View style={styles.imageSlot}>
-                <WarehouseIcon width={22} height={22} stroke={colors.textMuted} />
-              </View>
-            </View>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.formCard}>
+            <Text style={styles.sectionTitle}>Select Catalog Product</Text>
+            <Text style={styles.sectionSubtitle}>
+              Choose a product from the FixKart catalog to stock in your store.
+            </Text>
 
-            {/* Product Name */}
-            <Text style={styles.fieldLabel}>Product Name *</Text>
-            <TextInput
-              style={styles.input}
-              value={productName}
-              onChangeText={setProductName}
-              placeholder="Enter product name"
-              placeholderTextColor={colors.textMuted}
-            />
-
-            {/* Category / Brand */}
-            <View style={styles.rowTwo}>
-              <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>Category *</Text>
-                <TouchableOpacity style={styles.dropdown} onPress={() => Alert.alert('Select Category', 'Plumbing Fittings selected.')}>
-                  <Text style={styles.dropdownText}>Plumbing Fittings</Text>
-                  <Text style={{ fontSize: 12, color: colors.textMuted }}>▼</Text>
+            {loadingCatalog ? (
+              <View style={styles.stateBox}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text style={styles.stateText}>Loading catalog products...</Text>
+              </View>
+            ) : catalogError ? (
+              <View style={styles.stateBox}>
+                <Text accessibilityRole="alert" style={styles.errorText}>
+                  {catalogError}
+                </Text>
+                <TouchableOpacity
+                  style={styles.retryButton}
+                  onPress={() => void loadCatalog()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry loading catalog"
+                >
+                  <Text style={styles.retryButtonText}>Retry</Text>
                 </TouchableOpacity>
               </View>
-              <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>Brand</Text>
-                <TouchableOpacity style={styles.dropdown} onPress={() => Alert.alert('Select Brand', 'FixKart selected.')}>
-                  <Text style={styles.dropdownText}>FixKart</Text>
-                  <Text style={{ fontSize: 12, color: colors.textMuted }}>▼</Text>
-                </TouchableOpacity>
+            ) : catalog.length === 0 ? (
+              <View style={styles.stateBox}>
+                <Text style={styles.stateText}>No catalog products available yet.</Text>
               </View>
-            </View>
+            ) : (
+              <View style={styles.catalogList}>
+                {catalog.map((product) => {
+                  const active = product.id === selectedProductId;
+                  return (
+                    <TouchableOpacity
+                      key={product.id}
+                      style={[styles.catalogRow, active && styles.catalogRowActive]}
+                      onPress={() => {
+                        setSelectedProductId(product.id);
+                        setFormError('');
+                      }}
+                      activeOpacity={0.75}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Select ${product.name}`}
+                    >
+                      <View style={styles.catalogInfo}>
+                        <Text style={[styles.catalogName, active && styles.catalogNameActive]} numberOfLines={2}>
+                          {product.name}
+                        </Text>
+                        <Text style={styles.catalogMeta}>
+                          {product.categoryName || 'General'}
+                        </Text>
+                      </View>
+                      <Text style={styles.catalogPrice}>₹{Number(product.price).toFixed(2)}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
 
-            {/* Selling Price / MRP */}
             <View style={styles.rowTwo}>
               <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>Selling Price (₹) *</Text>
-                <TextInput
-                  style={styles.input}
-                  value={sellingPrice}
-                  onChangeText={setSellingPrice}
-                  keyboardType="numeric"
-                />
-              </View>
-              <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>MRP (₹)</Text>
-                <TextInput
-                  style={styles.input}
-                  value={mrp}
-                  onChangeText={setMrp}
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-
-            {/* Stock Qty / Reorder Level */}
-            <View style={styles.rowTwo}>
-              <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>Stock Quantity *</Text>
+                <Text style={styles.fieldLabel}>
+                  Stock Quantity <Text style={styles.asterisk}>*</Text>
+                </Text>
                 <TextInput
                   style={styles.input}
                   value={stockQty}
                   onChangeText={setStockQty}
-                  keyboardType="numeric"
+                  keyboardType="number-pad"
+                  placeholder="e.g. 20"
+                  placeholderTextColor={colors.textMuted}
                 />
               </View>
               <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>Reorder Level *</Text>
+                <Text style={styles.fieldLabel}>Reorder Alert Level</Text>
                 <TextInput
                   style={styles.input}
                   value={reorderLevel}
                   onChangeText={setReorderLevel}
-                  keyboardType="numeric"
+                  keyboardType="number-pad"
+                  placeholder="5"
+                  placeholderTextColor={colors.textMuted}
                 />
               </View>
             </View>
 
-            <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-              <Text style={styles.saveButtonText}>Save Product</Text>
-            </TouchableOpacity>
+            {selectedProduct ? (
+              <View style={styles.priceHint}>
+                <Text style={styles.priceHintLabel}>Catalog Price</Text>
+                <Text style={styles.priceHintValue}>₹{Number(selectedProduct.price).toFixed(2)}</Text>
+              </View>
+            ) : null}
+
+            {formError ? (
+              <Text accessibilityRole="alert" style={styles.formErrorText}>
+                {formError}
+              </Text>
+            ) : null}
           </View>
         </ScrollView>
+
+        <View style={styles.bottomBar}>
+          <TouchableOpacity
+            style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
+            onPress={() => void handleSave()}
+            disabled={isSubmitting}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={isSubmitting ? 'Saving...' : 'Save Product to Inventory'}
+          >
+            <StoreIcon name="save" size={18} color={colors.surface} />
+            <Text style={styles.saveButtonText}>
+              {isSubmitting ? 'Saving...' : 'Save Product to Inventory'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: {
+    flex: 1,
+    backgroundColor: colors.surface,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     backgroundColor: colors.surface,
   },
-  headerTitle: { fontSize: typography.fontSize.md, fontWeight: typography.fontWeight.bold, color: colors.textPrimary },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
-  sectionLabel: { fontSize: typography.fontSize.xs, fontWeight: typography.fontWeight.bold, color: colors.textPrimary, marginBottom: spacing.md },
-  imageRow: { flexDirection: 'row', marginBottom: spacing.xl },
-  imageSlot: {
-    width: 64,
-    height: 64,
+  headerButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+  },
+  scrollContent: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: 24,
+  },
+  formCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  sectionSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+    marginBottom: spacing.md,
+  },
+  stateBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xl,
+    gap: spacing.sm,
+  },
+  stateText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  errorText: {
+    fontSize: 13,
+    color: colors.error,
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  retryButton: {
+    minHeight: 40,
+    paddingHorizontal: spacing.lg,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryButtonText: {
+    color: colors.surface,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  catalogList: {
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  catalogRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
+    gap: spacing.sm,
   },
-  imageSlotActive: {
+  catalogRowActive: {
     borderColor: colors.primary,
-    borderStyle: 'dashed',
-    backgroundColor: colors.primaryLight,
+    backgroundColor: '#EFF6FF',
   },
-  fieldLabel: { fontSize: typography.fontSize.xs, color: colors.textSecondary, marginBottom: 6, marginTop: spacing.lg },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: borderRadius.md,
-    height: 48,
-    paddingHorizontal: spacing.md,
-    fontSize: typography.fontSize.sm,
+  catalogInfo: {
+    flex: 1,
+  },
+  catalogName: {
+    fontSize: 13,
+    fontWeight: '700',
     color: colors.textPrimary,
-    backgroundColor: colors.surface,
   },
-  rowTwo: { flexDirection: 'row', justifyContent: 'space-between' },
-  halfField: { width: '48%' },
-  dropdown: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  catalogNameActive: {
+    color: colors.primary,
+  },
+  catalogMeta: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  catalogPrice: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: 6,
+  },
+  asterisk: {
+    color: colors.error,
+  },
+  input: {
+    height: 44,
+    borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: borderRadius.md,
-    height: 48,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    fontSize: 13,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
   },
-  dropdownText: { fontSize: typography.fontSize.sm, color: colors.textPrimary },
-  saveButton: {
-    backgroundColor: colors.primary,
-    height: 52,
+  rowTwo: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: spacing.md,
+  },
+  halfField: {
+    flex: 1,
+  },
+  priceHint: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.background,
     borderRadius: borderRadius.md,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.md,
+  },
+  priceHintLabel: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  priceHintValue: {
+    fontSize: 13,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  formErrorText: {
+    fontSize: 12,
+    color: colors.error,
+    fontWeight: '600',
+    marginTop: spacing.xs,
+  },
+  bottomBar: {
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  saveButton: {
+    height: 48,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.xl,
+    flexDirection: 'row',
+    gap: 8,
   },
-  saveButtonText: { color: colors.surface, fontSize: typography.fontSize.md, fontWeight: typography.fontWeight.bold },
+  saveButtonDisabled: {
+    opacity: 0.7,
+  },
+  saveButtonText: {
+    fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.surface,
+  },
 });
 
 export default AddProductScreen;

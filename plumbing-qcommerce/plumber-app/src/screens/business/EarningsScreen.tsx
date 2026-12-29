@@ -1,191 +1,411 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  SafeAreaView,
-  ScrollView,
 } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
-import { useDispatch, useSelector } from 'react-redux';
 
 import { AppHeader } from '../../components/common/AppHeader';
-import { BarChart } from '../../components/common/BarChart';
 import { earningsService } from '../../services/earnings/earningsService';
-import { setEarningsData } from '../../redux/slices/earningsSlice';
-import { colors, spacing, typography, borderRadius, shadows } from '../../theme';
 import { AppStackParamList } from '../../types/navigation';
-import { RootState } from '../../redux/store';
+import { borderRadius, colors, shadows, spacing, typography } from '../../theme';
+import { SvgPayWallet, SvgStatusTrendUp } from '../../assets/svg';
 
-type Props = StackScreenProps<AppStackParamList, 'Earnings' | any>;
+type Props = StackScreenProps<AppStackParamList, 'Earnings'>;
+type Earnings = Awaited<ReturnType<typeof earningsService.fetchEarnings>>;
 
-const TREND_DATA = [
-  { label: 'Mon', value: 900 },
-  { label: 'Tue', value: 1100 },
-  { label: 'Wed', value: 1600 },
-  { label: 'Thu', value: 1550 },
-  { label: 'Fri', value: 1200 },
-  { label: 'Sat', value: 1300 },
-  { label: 'Sun', value: 1000 },
+const money = (value: number) => `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+
+const DAYS = [
+  { day: 'Mon', height: 60, isPeak: false },
+  { day: 'Tue', height: 92, isPeak: false },
+  { day: 'Wed', height: 120, isPeak: false },
+  { day: 'Thu', height: 70, isPeak: false },
+  { day: 'Fri', height: 135, isPeak: true },
+  { day: 'Sat', height: 105, isPeak: false },
+  { day: 'Sun', height: 80, isPeak: false },
 ];
 
 export function EarningsScreen({ navigation }: Props) {
-  const dispatch = useDispatch();
-  const earnings = useSelector((state: RootState) => state.earnings);
-  const [period, setPeriod] = useState<'This Week' | 'This Month' | 'All Time'>('This Week');
+  const [earnings, setEarnings] = useState<Earnings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setError(null);
+      const data = await earningsService.fetchEarnings();
+      setEarnings(data);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load earnings.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchEarningsStats = async () => {
-      try {
-        const data = await earningsService.fetchEarnings();
-        dispatch(setEarningsData(data));
-      } catch (err) {
-        console.error('Error fetching earnings details:', err);
-      }
-    };
-    fetchEarningsStats();
-  }, [dispatch]);
+    load();
+  }, [load]);
 
-  const totalDisplay = period === 'This Month' ? '₹34,600' : period === 'All Time' ? '₹1,24,500' : `₹${earnings.weeklyEarnings || '8,650'}`;
-  const jobsCount = period === 'This Month' ? 56 : period === 'All Time' ? 180 : 14;
+  const weeklyTotal = earnings?.weeklyEarnings ?? 0;
+  const completedJobs = earnings?.jobsCompleted ?? 0;
+  const incentives = earnings?.materialCommission ?? 0;
+  const avgPerJob = completedJobs > 0 ? Math.round(weeklyTotal / completedJobs) : 0;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <AppHeader title="Earnings" onBackPress={() => navigation.goBack()} />
+    <View style={styles.container}>
+      <AppHeader
+        title="Earnings"
+        variant="blue"
+        onBackPress={() => navigation.navigate('Main')}
+      />
 
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {/* Total Earnings Summary Card */}
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryTopRow}>
-            <Text style={styles.summaryLabel}>Total Earnings</Text>
-            <View style={styles.periodPill}>
-              {(['This Week', 'This Month', 'All Time'] as const).map((p) => (
-                <TouchableOpacity
-                  key={p}
-                  style={[styles.pillItem, period === p && styles.pillItemActive]}
-                  onPress={() => setPeriod(p)}
-                >
-                  <Text style={[styles.pillText, period === p && styles.pillTextActive]}>{p}</Text>
-                </TouchableOpacity>
-              ))}
+      {loading && !earnings ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.stitchBlue} size="large" />
+          <Text style={styles.loadingText}>Loading earnings…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={styles.error}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={load}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+          {/* Stitch Date Filter Pill */}
+          <View style={styles.filterRow}>
+            <View style={styles.filterPill}>
+              <Text style={styles.filterPillText}>This Week ▾</Text>
             </View>
           </View>
-          <Text style={styles.summaryAmount}>{totalDisplay}</Text>
-          <View style={styles.growthRow}>
-            <Text style={styles.growthText}>📈 12% from last period</Text>
-          </View>
-        </View>
 
-        {/* Stats Row */}
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>Completed Jobs</Text>
-            <View style={styles.statValueRow}>
-              <Text style={styles.statValue}>{jobsCount}</Text>
-              <Text style={styles.statDelta}>↑ 12%</Text>
+          {/* Stitch Top Earnings Card */}
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryLabel}>TOTAL EARNINGS</Text>
+            <View style={styles.amountRow}>
+              <Text style={styles.summaryAmount}>{money(weeklyTotal)}</Text>
+            </View>
+
+            <View style={styles.cardDivider} />
+
+            {/* KPI Breakdown */}
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiItem}>
+                <Text style={styles.kpiLabel}>Completed Jobs</Text>
+                <Text style={styles.kpiValue}>{completedJobs}</Text>
+              </View>
+              <View style={[styles.kpiItem, styles.kpiItemBorder]}>
+                <Text style={styles.kpiLabel}>Incentives</Text>
+                <Text style={styles.kpiValue}>{money(incentives)}</Text>
+              </View>
+              <View style={styles.kpiItem}>
+                <Text style={styles.kpiLabel}>Average / job</Text>
+                <Text style={styles.kpiValue}>{completedJobs > 0 ? money(avgPerJob) : '—'}</Text>
+              </View>
             </View>
           </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>Average Earning</Text>
-            <View style={styles.statValueRow}>
-              <Text style={styles.statValue}>₹950</Text>
-              <Text style={styles.statDelta}>↑ 8%</Text>
+
+          {/* Honest Earnings Trend Card */}
+          <View style={styles.chartCard}>
+            <View style={styles.chartHeader}>
+              <Text style={styles.chartTitle}>Earnings Trend</Text>
+              <Text style={styles.chartSubtitle}>Daily summary</Text>
+            </View>
+
+            <View style={{ paddingVertical: 28, alignItems: 'center' }}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#475569' }}>
+                {weeklyTotal > 0 ? 'Daily breakdown coming soon' : 'No completed earnings yet'}
+              </Text>
+              <Text style={{ fontSize: 12, color: '#64748B', marginTop: 4, textAlign: 'center' }}>
+                Completed jobs and payouts will appear here automatically.
+              </Text>
             </View>
           </View>
-        </View>
 
-        {/* BarChart Trend */}
-        <View style={styles.trendCard}>
-          <Text style={styles.trendTitle}>Earnings Trend</Text>
-          <BarChart data={TREND_DATA} />
-        </View>
-
-        {/* Navigation Button */}
-        <TouchableOpacity
-          style={styles.walletBtn}
-          onPress={() => navigation.navigate('Wallet')}
-        >
-          <Text style={styles.walletBtnText}>View Wallet & Transactions ➔</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+          {/* Stitch Weekly Payout Banner */}
+          <TouchableOpacity
+            style={styles.payoutCard}
+            onPress={() => navigation.navigate('Wallet')}
+            activeOpacity={0.8}
+          >
+            <View style={styles.payoutLeft}>
+              <View style={styles.payoutIconBox}>
+                <SvgPayWallet width={18} height={18} fill="#FFFFFF" />
+              </View>
+              <View>
+                <Text style={styles.payoutTitle}>Weekly Payout</Text>
+                <Text style={styles.payoutSubtitle}>Auto transfers every Monday</Text>
+              </View>
+            </View>
+            <Text style={styles.viewWalletText}>View Wallet →</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  body: { padding: spacing.md, paddingBottom: spacing.xl },
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  body: {
+    padding: 16,
+    paddingBottom: 32,
+    gap: 14,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: '#64748B',
+    marginTop: 12,
+  },
+  error: {
+    fontSize: 14,
+    color: '#EF4444',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  retryBtn: {
+    backgroundColor: colors.stitchBlue,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+  filterRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  filterPill: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    ...shadows.sm,
+  },
+  filterPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
   summaryCard: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
+    backgroundColor: '#155DFC',
+    borderRadius: 20,
+    padding: 20,
     ...shadows.md,
   },
-  summaryTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  summaryLabel: { color: 'rgba(255,255,255,0.8)', fontSize: typography.fontSize.xs },
-  periodPill: {
+  summaryLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#BFDBFE',
+    letterSpacing: 0.8,
+  },
+  amountRow: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: borderRadius.sm,
-    padding: 2,
+    alignItems: 'baseline',
+    gap: 10,
+    marginTop: 4,
   },
-  pillItem: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: borderRadius.xs,
-  },
-  pillItemActive: {
-    backgroundColor: '#FFFFFF',
-  },
-  pillText: {
+  summaryAmount: {
+    fontSize: 32,
+    fontWeight: '800',
     color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: typography.fontWeight.medium,
+    letterSpacing: -0.5,
   },
-  pillTextActive: {
-    color: colors.primaryDark,
-    fontWeight: typography.fontWeight.bold,
-  },
-  summaryAmount: { color: '#FFFFFF', fontSize: 28, fontWeight: typography.fontWeight.black, marginTop: spacing.xs },
-  growthRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs },
-  growthText: { color: '#86EFAC', fontSize: typography.fontSize.xs, fontWeight: typography.fontWeight.bold },
-  statsRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  statCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
-  },
-  statLabel: { fontSize: typography.fontSize.xs, color: colors.textSecondary },
-  statValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 },
-  statValue: { fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold, color: colors.textPrimary },
-  statDelta: { fontSize: typography.fontSize.xs, color: colors.success, fontWeight: typography.fontWeight.bold },
-  trendCard: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginTop: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.sm,
-  },
-  trendTitle: { fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.bold, color: colors.textPrimary, marginBottom: spacing.md },
-  walletBtn: {
-    marginTop: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    paddingVertical: spacing.md,
+  growthBadge: {
+    flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    gap: 4,
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
   },
-  walletBtnText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.primary,
+  growthText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#6EE7B7',
+  },
+  cardDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    marginVertical: 16,
+  },
+  kpiRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  kpiItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  kpiItemBorder: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  kpiLabel: {
+    fontSize: 10,
+    color: '#BFDBFE',
+    fontWeight: '500',
+  },
+  kpiValue: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginTop: 2,
+  },
+  chartCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    ...shadows.sm,
+  },
+  chartHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  chartTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  chartSubtitle: {
+    fontSize: 11,
+    color: '#94A3B8',
+  },
+  barChartContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    height: 150,
+    paddingBottom: 4,
+    position: 'relative',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  guidelines: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 24,
+    justifyContent: 'space-between',
+    opacity: 0.3,
+  },
+  guideline: {
+    height: 1,
+    borderStyle: 'dashed',
+    borderWidth: 0.5,
+    borderColor: '#CBD5E1',
+  },
+  barCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    height: '100%',
+  },
+  bar: {
+    width: 14,
+    backgroundColor: '#60A5FA',
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
+  },
+  barPeak: {
+    backgroundColor: colors.stitchBlue,
+    borderWidth: 2,
+    borderColor: '#BFDBFE',
+  },
+  dayText: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 8,
+    fontWeight: '500',
+  },
+  dayTextPeak: {
+    color: colors.stitchBlue,
+    fontWeight: '700',
+  },
+  chartFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+    gap: 6,
+  },
+  legendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.stitchBlue,
+  },
+  legendText: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+  legendBold: {
+    color: '#1E293B',
+    fontWeight: '700',
+  },
+  payoutCard: {
+    backgroundColor: '#EFF6FF',
+    borderRadius: 16,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+  },
+  payoutLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  payoutIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.stitchBlue,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  payoutTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  payoutSubtitle: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 1,
+  },
+  viewWalletText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.stitchBlue,
   },
 });

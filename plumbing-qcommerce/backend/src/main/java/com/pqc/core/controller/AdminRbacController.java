@@ -49,7 +49,7 @@ public class AdminRbacController {
     }
 
     @GetMapping("/me")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'OPERATIONS_ADMIN', 'PLUMBER_MANAGER', 'FINANCE_ADMIN', 'SUPPORT_ADMIN', 'MARKETING_ADMIN', 'STORE_MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'OPERATIONS_ADMIN', 'PLUMBER_MANAGER', 'FINANCE_ADMIN', 'SUPPORT_ADMIN', 'MARKETING_ADMIN')")
     public ResponseEntity<CurrentAdminAccessResponse> getCurrentAdminAccess() {
         User user = currentUser.require();
         return ResponseEntity.ok(toCurrentAdminAccessResponse(user));

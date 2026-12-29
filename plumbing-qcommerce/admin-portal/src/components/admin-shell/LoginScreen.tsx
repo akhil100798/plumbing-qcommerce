@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Wrench } from "lucide-react";
 
 import { clearStoredToken, getStoredToken, setStoredToken } from "@/services/apiClient";
 import { getCurrentAdminAccess, PORTAL_ROLES } from "@/services/rbacService";
@@ -51,10 +52,22 @@ export default function LoginScreen() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password) {
+      setError("Email and password are required.");
+      return;
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const response = await login(email.trim(), password);
+      const response = await login(normalizedEmail, password);
       if (!PORTAL_ROLES.includes(response.role as (typeof PORTAL_ROLES)[number])) {
         clearStoredToken();
         setError("Only admin roles can use this portal.");
@@ -85,17 +98,19 @@ export default function LoginScreen() {
     <div className="login-screen">
       <div className="login-panel">
         <div className="login-brand">
-          <div className="admin-mark">P</div>
+          <div className="admin-mark" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Wrench size={22} strokeWidth={2.5} />
+          </div>
           <div>
-            <h1 className="login-title">PlumbCommerce</h1>
+            <h1 className="login-title">FixKart</h1>
             <p className="login-subtitle">Admin Portal</p>
           </div>
         </div>
 
-        <form className="login-form" onSubmit={handleSubmit}>
-          <div className="field">
+        <form className="login-form mt-4" onSubmit={handleSubmit}>
+          <div className="field mt-4">
             <label className="field-label" htmlFor="email">Email</label>
-            <input id="email" className="field-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@plumbcommerce.com" required />
+            <input id="email" className="field-input" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@fixkart.com" required />
           </div>
 
           <div className="field">

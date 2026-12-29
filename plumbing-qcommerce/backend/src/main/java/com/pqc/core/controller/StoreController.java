@@ -1,23 +1,22 @@
 package com.pqc.core.controller;
 
+import com.pqc.core.dto.StockPublicDto;
+import com.pqc.core.dto.StorePublicDto;
 import com.pqc.core.entity.Stock;
 import com.pqc.core.entity.Store;
+import com.pqc.core.entity.StoreBusinessHours;
 import com.pqc.core.repository.StockRepository;
 import com.pqc.core.service.StoreService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/stores")
@@ -42,10 +41,29 @@ public class StoreController {
         return ResponseEntity.ok(storeService.updateStock(storeId, productId, request));
     }
 
+    @PatchMapping("/{storeId}/inventory/{productId}/threshold")
+    @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
+    public ResponseEntity<Stock> updateLowStockThreshold(
+            @PathVariable Long storeId,
+            @PathVariable Long productId,
+            @RequestBody Map<String, Integer> body) {
+        Integer threshold = body != null ? body.get("lowStockThreshold") : 5;
+        return ResponseEntity.ok(storeService.updateLowStockThreshold(storeId, productId, threshold));
+    }
+
+    @PostMapping("/me/inventory")
+    @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
+    public ResponseEntity<StockPublicDto> addCatalogProductToInventory(@RequestBody AddCatalogProductRequest body) {
+        return ResponseEntity.ok(StockPublicDto.from(storeService.addCatalogProductToInventory(
+                body.productId(), body.initialQuantity(), body.lowStockThreshold())));
+    }
+
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<Store>> getAllStores() {
-        return ResponseEntity.ok(storeService.getAllStores());
+    public ResponseEntity<List<StorePublicDto>> getAllStores() {
+        return ResponseEntity.ok(storeService.getAllStores().stream()
+                .map(StorePublicDto::from)
+                .toList());
     }
 
     @GetMapping("/me")
@@ -54,35 +72,79 @@ public class StoreController {
         return ResponseEntity.ok(storeService.getCurrentStoreForManager());
     }
 
+    @PutMapping("/me")
+    @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
+    public ResponseEntity<Store> updateCurrentStore(@RequestBody Store request) {
+        return ResponseEntity.ok(storeService.updateCurrentStoreProfile(request));
+    }
+
+    @GetMapping("/me/business-hours")
+    @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
+    public ResponseEntity<List<StoreBusinessHours>> getBusinessHours() {
+        return ResponseEntity.ok(storeService.getStoreBusinessHours());
+    }
+
+    @PutMapping("/me/business-hours")
+    @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
+    public ResponseEntity<List<StoreBusinessHours>> updateBusinessHours(@RequestBody List<StoreBusinessHours> hours) {
+        return ResponseEntity.ok(storeService.updateStoreBusinessHours(hours));
+    }
+
+    @GetMapping("/me/reports/monthly")
+    @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
+    public ResponseEntity<Map<String, Object>> getMonthlyReport(
+            @RequestParam(defaultValue = "2026") int year,
+            @RequestParam(defaultValue = "5") int month) {
+        return ResponseEntity.ok(storeService.getMonthlyReportSummary(year, month));
+    }
+
+    @GetMapping("/me/reports/monthly/pdf")
+    @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
+    public ResponseEntity<byte[]> getMonthlyReportPdf(
+            @RequestParam(defaultValue = "2026") int year,
+            @RequestParam(defaultValue = "5") int month) {
+        byte[] pdf = storeService.generateMonthlyReportPdf(year, month);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=monthly-report-" + year + "-" + month + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Store> getStoreById(@PathVariable Long id) {
-        return ResponseEntity.ok(storeService.getStoreById(id));
+    public ResponseEntity<StorePublicDto> getStoreById(@PathVariable Long id) {
+        return ResponseEntity.ok(StorePublicDto.from(storeService.getStoreById(id)));
     }
 
     @GetMapping("/me/inventory")
     @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
-    public ResponseEntity<List<Stock>> getCurrentStoreInventory() {
+    public ResponseEntity<List<StockPublicDto>> getCurrentStoreInventory() {
         Store store = storeService.getCurrentStoreForManager();
-        return ResponseEntity.ok(stockRepository.findByStoreId(store.getId()));
+        return ResponseEntity.ok(stockRepository.findByStoreId(store.getId()).stream()
+                .map(StockPublicDto::from)
+                .toList());
     }
 
     @GetMapping("/{id}/inventory")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<Stock>> getStoreInventory(@PathVariable Long id) {
-        return ResponseEntity.ok(stockRepository.findByStoreId(id));
+    public ResponseEntity<List<StockPublicDto>> getStoreInventory(@PathVariable Long id) {
+        return ResponseEntity.ok(stockRepository.findByStoreId(id).stream()
+                .map(StockPublicDto::from)
+                .toList());
     }
 
     @GetMapping("/nearby")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<Store>> getNearbyStores(@RequestParam double lat, @RequestParam double lng) {
+    public ResponseEntity<List<StorePublicDto>> getNearbyStores(@RequestParam double lat, @RequestParam double lng) {
         List<Store> stores = new ArrayList<>(storeService.getAllStores());
         stores.sort((s1, s2) -> {
             double d1 = calculateDistance(lat, lng, s1.getLatitude(), s1.getLongitude());
             double d2 = calculateDistance(lat, lng, s2.getLatitude(), s2.getLongitude());
             return Double.compare(d1, d2);
         });
-        return ResponseEntity.ok(stores);
+        return ResponseEntity.ok(stores.stream()
+                .map(StorePublicDto::from)
+                .toList());
     }
 
     private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
@@ -95,4 +157,6 @@ public class StoreController {
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return earthRadius * c;
     }
+
+    public record AddCatalogProductRequest(Long productId, Integer initialQuantity, Integer lowStockThreshold) {}
 }

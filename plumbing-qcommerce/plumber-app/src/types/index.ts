@@ -3,7 +3,7 @@ export interface PlumberProfile {
   fullName: string;
   phone: string;
   email: string;
-  rating: number;
+  rating: number | null;
   ratingsCount: number;
   plumberId: string;
   availability: boolean;
@@ -13,7 +13,7 @@ export interface CustomerInfo {
   id: string;
   fullName: string;
   phone: string;
-  rating: number;
+  rating: number | null;
 }
 
 export interface JobOffer {
@@ -21,11 +21,11 @@ export interface JobOffer {
   customerId: string;
   customerName?: string;
   customerRating?: number;
-  distance: number;
+  distance?: number;
   location?: string;
   latitude?: number;
   longitude?: number;
-  estimatedEarnings?: number;
+  estimatedEarnings?: number | null;
   issueDescription?: string;
   category?: string;
 }
@@ -34,12 +34,14 @@ export interface ActiveJob {
   jobId: string;
   customer: CustomerInfo;
   status: 'assigned' | 'accepted' | 'started' | 'completed' | 'reached' | 'on_the_way';
+  rawStatus?: string;
   address: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number | null;
+  longitude?: number | null;
   customerNote?: string;
-  estimatedEarnings: number;
-  partsCharge?: number;
+  issueDescription?: string;
+  estimatedEarnings?: number | null;
+  partsCharge?: number | null;
   timeline: {
     assigned?: string;
     accepted?: string;

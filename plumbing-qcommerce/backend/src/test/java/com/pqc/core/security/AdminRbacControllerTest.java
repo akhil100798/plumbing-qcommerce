@@ -130,12 +130,19 @@ class AdminRbacControllerTest {
     }
 
     @Test
-    void meReturnsCurrentRoleAndPermissions() throws Exception {
+    void meReturnsCurrentRoleAndPermissionsForAdmin() throws Exception {
+        mvc.perform(get("/api/v1/admin/rbac/me")
+                .header("Authorization", bearer(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("ADMIN"))
+            .andExpect(jsonPath("$.permissions").isArray());
+    }
+
+    @Test
+    void storeManagerCannotAccessAdminRbacMe() throws Exception {
         mvc.perform(get("/api/v1/admin/rbac/me")
                 .header("Authorization", bearer(storeManager)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.role").value("STORE_MANAGER"))
-            .andExpect(jsonPath("$.permissions").isArray());
+            .andExpect(status().isForbidden());
     }
 
     private User saveUser(String email, Role role) {

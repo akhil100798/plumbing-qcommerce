@@ -23,6 +23,14 @@ jobs:
           java-version: "17"
           cache: maven
 
+      - name: Cache Maven wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('plumbing-qcommerce/backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-wrapper-
+
       - name: Make Maven wrapper executable
         working-directory: plumbing-qcommerce/backend
         run: chmod +x ./mvnw

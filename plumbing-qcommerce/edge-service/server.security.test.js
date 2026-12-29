@@ -343,6 +343,7 @@ describe('CORS and Startup configuration guards', () => {
     const logErrorMock = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     process.env.NODE_ENV = 'production';
+    process.env.DOTENV_CONFIG_PATH = 'none';
     process.env.ALLOWED_ORIGINS = 'http://localhost:3000';
     delete process.env.JWT_SECRET;
 
@@ -359,6 +360,33 @@ describe('CORS and Startup configuration guards', () => {
       process.env = originalEnv;
       delete require.cache[require.resolve('./server')];
       delete require.cache[require.resolve('./middleware/authMiddleware')];
+    }
+  });
+
+  it('13. Production startup fails if MOCK_EDGE=true', () => {
+    const originalEnv = { ...process.env };
+    const exitMock = vi.spyOn(process, 'exit').mockImplementation(() => {});
+    const logErrorMock = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    process.env.NODE_ENV = 'production';
+    process.env.DOTENV_CONFIG_PATH = 'none';
+    process.env.ALLOWED_ORIGINS = 'http://localhost:3000';
+    process.env.JWT_SECRET = 'a-very-long-and-secure-random-secret-key-32-chars';
+    process.env.MOCK_EDGE = 'true';
+
+    try {
+      delete require.cache[require.resolve('./server')];
+      delete require.cache[require.resolve('./services/redisService')];
+      require('./server');
+
+      expect(exitMock).toHaveBeenCalledWith(1);
+      expect(logErrorMock).toHaveBeenCalledWith(expect.stringContaining('MOCK_EDGE=true is forbidden'));
+    } finally {
+      exitMock.mockRestore();
+      logErrorMock.mockRestore();
+      process.env = originalEnv;
+      delete require.cache[require.resolve('./server')];
+      delete require.cache[require.resolve('./services/redisService')];
     }
   });
 });
