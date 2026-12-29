@@ -127,7 +127,13 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
     <SafeAreaView style={styles.container}>
       <WebContainer>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>Order Details</Text>
@@ -262,21 +268,29 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
             style={[styles.actionBtn, { marginBottom: spacing.sm }]}
           />
         ) : null}
-        <PrimaryButton
-          title={status === 'CANCELLED' ? (isProduct ? 'Reorder Items' : 'Book Again') : 'Get Help / Support'}
-          onPress={() => {
-            if (status === 'CANCELLED') {
+        {status === 'CANCELLED' ? (
+          <PrimaryButton
+            title={isProduct ? 'Reorder Items' : 'Book Again'}
+            onPress={() => {
               if (!isProduct) {
                 navigation.navigate('BookPlumber');
               } else {
                 setFeedbackMessage('Reorder is available from the catalog. Choose the items you need to continue.');
               }
-              return;
-            }
-            navigation.navigate('Support');
-          }}
-          style={styles.actionBtn}
-        />
+            }}
+            style={styles.actionBtn}
+          />
+        ) : (
+          <TouchableOpacity
+            style={styles.secondaryActionBtn}
+            onPress={() => navigation.navigate('Support')}
+            accessibilityRole="button"
+            accessibilityLabel="Get Help / Support"
+            activeOpacity={0.8}
+          >
+            <Text style={styles.secondaryActionBtnText}>Get Help / Support</Text>
+          </TouchableOpacity>
+        )}
         {feedbackMessage ? <Text accessibilityRole="alert" style={styles.feedbackMessage}>{feedbackMessage}</Text> : null}
       </View>
       </WebContainer>
@@ -469,5 +483,20 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     width: '100%',
+  },
+  secondaryActionBtn: {
+    width: '100%',
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryActionBtnText: {
+    color: colors.primary,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
   },
 });

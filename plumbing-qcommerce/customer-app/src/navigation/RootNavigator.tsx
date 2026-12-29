@@ -23,6 +23,7 @@ import { ProductDetailsScreen } from '../screens/ProductDetailsScreen';
 import { ProductListingScreen } from '../screens/ProductListingScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { ServiceCompletionScreen } from '../screens/ServiceCompletionScreen';
+import { ServiceDetailScreen } from '../screens/ServiceDetailScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { SupportScreen } from '../screens/SupportScreen';
 import { ServiceDiagnosisScreen } from '../screens/ServiceDiagnosisScreen';
@@ -67,6 +68,7 @@ export function RootNavigator() {
             <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
             <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
             <Stack.Screen name="BookPlumber" component={BookPlumberScreen} />
+            <Stack.Screen name="ServiceDetail" component={ServiceDetailScreen} />
             <Stack.Screen name="PlumberConfirmation" component={PlumberConfirmationScreen} />
             <Stack.Screen name="PlumberTracking" component={PlumberTrackingScreen} />
             <Stack.Screen name="ServiceDiagnosis" component={ServiceDiagnosisScreen} />

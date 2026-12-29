@@ -29,6 +29,7 @@ export type AppStackParamList = {
   OrderDetails: { orderId: number; type: 'product' | 'service' };
   OrderTracking: { orderId: number; type: 'product' | 'service' };
   BookPlumber: undefined;
+  ServiceDetail: { title: string; categoryValue: string };
   PlumberConfirmation: { issueType: string; issueCategory?: string; description?: string; urgency?: string; scheduledFor?: string | null };
   PlumberTracking: {
     orderId: number;
