@@ -37,7 +37,7 @@ public class FinanceAdminService {
         LocalDateTime start = LocalDate.now().atStartOfDay();
         LocalDateTime end = start.plusDays(1);
         BigDecimal productRevenue = safe(productOrderRepository.sumTotalAmountByStatus(ProductOrderStatus.DELIVERED));
-        BigDecimal serviceRevenue = safe(serviceOrderRepository.sumCompletedOrdersRevenue()).add(sumPaidServiceRevenue());
+        BigDecimal serviceRevenue = safe(serviceOrderRepository.sumCompletedOrdersRevenue());
         BigDecimal totalRevenue = productRevenue.add(serviceRevenue);
         BigDecimal todayRevenue = sumProductRevenueBetween(start, end).add(sumServiceRevenueBetween(start, end));
         long successfulPayments = productOrderRepository.countByStatusIn(List.of(ProductOrderStatus.CONFIRMED, ProductOrderStatus.PACKING, ProductOrderStatus.READY_FOR_PICKUP, ProductOrderStatus.OUT_FOR_DELIVERY, ProductOrderStatus.DELIVERED))
@@ -218,7 +218,6 @@ public class FinanceAdminService {
     private Long parsePaymentId(String paymentId) { return Long.parseLong(paymentId.replace("PO-", "")); }
     private String paymentStatus(ProductOrderStatus status) { if (status == ProductOrderStatus.PENDING) return "PENDING"; if (status == ProductOrderStatus.FAILED || status == ProductOrderStatus.CANCELLED) return "FAILED"; return "SUCCESS"; }
     private String failureReason(ProductOrderStatus status) { return (status == ProductOrderStatus.FAILED || status == ProductOrderStatus.CANCELLED) ? "Order payment did not complete" : null; }
-    private BigDecimal sumPaidServiceRevenue() { return serviceOrderRepository.findAll(servicePaidSpec(null, null)).stream().map(ServiceOrder::getTotalAmount).map(this::safe).reduce(BigDecimal.ZERO, BigDecimal::add); }
     private BigDecimal sumProductRevenueBetween(LocalDateTime start, LocalDateTime end) { return productOrderRepository.findAll(productPaymentSpec("SUCCESS", null, start.toLocalDate(), end.toLocalDate().minusDays(1))).stream().map(ProductOrder::getTotalAmount).map(this::safe).reduce(BigDecimal.ZERO, BigDecimal::add); }
     private BigDecimal sumServiceRevenueBetween(LocalDateTime start, LocalDateTime end) { return serviceOrderRepository.findAll(servicePaidSpec(start.toLocalDate(), end.toLocalDate().minusDays(1))).stream().map(ServiceOrder::getTotalAmount).map(this::safe).reduce(BigDecimal.ZERO, BigDecimal::add); }
     private BigDecimal commission(BigDecimal amount, BigDecimal rate) { return safe(amount).multiply(rate).setScale(2, RoundingMode.HALF_UP); }
