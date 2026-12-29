@@ -4,6 +4,8 @@ import com.pqc.core.api.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -169,6 +171,28 @@ public class GlobalExceptionHandler {
             "status", 405,
             "error", "Method Not Allowed",
             "message", ex.getMessage() != null ? ex.getMessage() : "HTTP method not supported",
+            "path", request != null ? request.getRequestURI() : ""
+        ));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+            "timestamp", LocalDateTime.now().toString(),
+            "status", 400,
+            "error", "Bad Request",
+            "message", "Malformed or unreadable request body",
+            "path", request != null ? request.getRequestURI() : ""
+        ));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(Map.of(
+            "timestamp", LocalDateTime.now().toString(),
+            "status", 415,
+            "error", "Unsupported Media Type",
+            "message", ex.getMessage() != null ? ex.getMessage() : "Content-Type is not supported",
             "path", request != null ? request.getRequestURI() : ""
         ));
     }
