@@ -20,5 +20,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: Platform.OS === 'web' ? 1080 : undefined,
     alignSelf: 'center',
+    ...(Platform.OS === 'web' ? ({ marginHorizontal: 'auto' } as any) : null),
   },
 });

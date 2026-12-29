@@ -21,6 +21,7 @@ import { RootState } from '../redux/store';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import { SvgNavigationArrowLeft } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'AddressManagement'>;
 
@@ -77,6 +78,7 @@ export function AddressManagementScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -123,6 +125,7 @@ export function AddressManagementScreen({ navigation }: Props) {
           style={styles.addBtn}
         />
       </View>
+      </WebContainer>
     </SafeAreaView>
   );
 }

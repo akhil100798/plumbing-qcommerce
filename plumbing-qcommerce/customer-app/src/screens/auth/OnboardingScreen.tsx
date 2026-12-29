@@ -28,7 +28,7 @@ const slides: Slide[] = [
   {
     title: 'Expert Plumbing\nAt Your Fingertips',
     subtitle:
-      'Find vetted professionals, book instant repairs, and track verified plumbers live right to your door.',
+      'Find vetted pros, book instant repairs, and track plumbers right to your door.',
     accent: '#EFF6FF',
   },
   {
@@ -164,6 +164,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     paddingHorizontal: spacing.layout,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xs,

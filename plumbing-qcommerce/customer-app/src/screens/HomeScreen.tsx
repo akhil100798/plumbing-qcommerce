@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -1202,9 +1203,11 @@ const styles = StyleSheet.create({
   promoCarouselContent: {
     paddingHorizontal: spacing.layout,
     gap: spacing.md,
+    ...(Platform.OS === 'web' ? ({ flexGrow: 1 } as any) : null),
   },
   promoBanner: {
     width: 320,
     height: 160,
+    ...(Platform.OS === 'web' ? ({ flexGrow: 1, minWidth: 320, maxWidth: 512 } as any) : null),
   },
 });

@@ -22,7 +22,7 @@ export function WalletCard({ balance, onAddMoney, style }: WalletCardProps) {
     <View style={[styles.container, style]}>
       <View style={styles.topRow}>
         <View>
-          <Text style={styles.cardTitle}>PlumbCommerce Wallet</Text>
+          <Text style={styles.cardTitle}>FixKart Wallet</Text>
           <Text style={styles.cardStatus}>Active • Instant Refunds Enabled</Text>
         </View>
         <SvgPaymentBriefcase width={24} height={24} stroke="#FFFFFF" />

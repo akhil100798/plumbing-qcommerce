@@ -17,6 +17,7 @@ import { Toast } from '../components/common/Toast';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import { SvgNavigationArrowLeft, SvgNavigationArrowRight, SvgEcommerceOffer } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Wallet'>;
 
@@ -102,6 +103,7 @@ export function WalletScreen({ navigation }: Props) {
         message={toastMessage}
         onHide={() => setToastVisible(false)}
       />
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -186,6 +188,7 @@ export function WalletScreen({ navigation }: Props) {
           </View>
         ))}
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }

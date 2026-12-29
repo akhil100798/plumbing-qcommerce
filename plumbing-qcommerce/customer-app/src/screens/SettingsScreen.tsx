@@ -12,6 +12,7 @@ import {
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import { SvgNavigationArrowLeft, SvgNavigationArrowRight } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Settings'>;
 
@@ -48,6 +49,7 @@ export function SettingsScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -107,6 +109,7 @@ export function SettingsScreen({ navigation }: Props) {
 
         <Text style={styles.footerBrand}>FixKart © 2026</Text>
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }

@@ -15,6 +15,7 @@ import { Toast } from '../components/common/Toast';
 import { colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import { SvgNavigationArrowLeft } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Offers'>;
 
@@ -30,7 +31,7 @@ export function OffersScreen({ navigation }: Props) {
   const [coupons, setCoupons] = useState<CouponItem[]>([
     {
       id: 'o1',
-      code: 'PLUMB50',
+      code: 'FIXKART50',
       discountText: '50%\nOFF',
       description: '50% off base inspection fee on your first plumber booking',
       expiryText: 'Valid till June 30, 2026',
@@ -74,6 +75,7 @@ export function OffersScreen({ navigation }: Props) {
         message={toastMessage}
         onHide={() => setToastVisible(false)}
       />
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -94,6 +96,7 @@ export function OffersScreen({ navigation }: Props) {
           />
         ))}
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -114,9 +117,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,
