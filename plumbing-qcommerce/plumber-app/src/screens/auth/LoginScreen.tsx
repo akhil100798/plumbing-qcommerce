@@ -16,10 +16,18 @@ import { useDispatch } from 'react-redux';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
 import { ScreenWrapper } from '../../components/common/ScreenWrapper';
 import { authService } from '../../services/auth/authService';
-import { borderRadius, colors, spacing, typography } from '../../theme';
+import { colors } from '../../theme';
 import { AuthStackParamList } from '../../types/navigation';
 import { authStart, authSuccess, authFailure } from '../../redux/slices/authSlice';
-import { SvgNavArrowLeft, SvgStatusVerifiedBadge } from '../../assets/svg';
+import {
+  SvgActionEye,
+  SvgActionEyeOff,
+  SvgActionLock,
+  SvgActionMail,
+  SvgNavArrowLeft,
+  SvgPlumbWrench,
+  SvgStatusVerifiedBadge,
+} from '../../assets/svg';
 
 type Props = StackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -30,9 +38,11 @@ export function LoginScreen({ navigation }: Props) {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [forgotVisible, setForgotVisible] = useState(false);
 
   const handleContinue = async () => {
     setErrorMessage('');
@@ -45,9 +55,14 @@ export function LoginScreen({ navigation }: Props) {
       return;
     }
 
-    if (!email.trim() || !password.trim()) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password.trim()) {
       dispatch(authFailure('Please fill in all credentials fields'));
       setErrorMessage('Email and password are required.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMessage('Please enter a valid email address.');
       return;
     }
 
@@ -55,12 +70,12 @@ export function LoginScreen({ navigation }: Props) {
     dispatch(authStart());
 
     try {
-      const data = await authService.loginWithCredentials(email.trim(), password);
+      const data = await authService.loginWithCredentials(trimmedEmail, password);
       dispatch(authSuccess(data));
       navigation.replace('Main' as any);
     } catch (err: any) {
       dispatch(authFailure(err.message || 'Could not authenticate'));
-      setErrorMessage(err.message || 'Could not log in. Please try again.');
+      setErrorMessage(err.message || 'Invalid email or password.');
     } finally {
       setLoading(false);
     }
@@ -73,37 +88,58 @@ export function LoginScreen({ navigation }: Props) {
         style={styles.keyboardView}
       >
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          {/* Top Back Nav */}
-          {navigation.canGoBack() && (
+          {navigation.canGoBack() ? (
             <TouchableOpacity
+              accessibilityRole="button"
               accessibilityLabel="Go back"
               style={styles.backBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => navigation.goBack()}
             >
               <SvgNavArrowLeft width={20} height={20} stroke="#1E293B" fill="none" />
             </TouchableOpacity>
-          )}
+          ) : null}
 
-          {/* Heading */}
+          <View style={styles.brandRow}>
+            <View style={styles.brandBadge}>
+              <SvgPlumbWrench width={24} height={24} stroke="#0755E9" fill="none" />
+            </View>
+            <View>
+              <Text style={styles.brandTitle}>
+                Fix<Text style={{ color: '#0755E9' }}>Kart</Text>
+              </Text>
+              <Text style={styles.brandSub}>PARTNER</Text>
+            </View>
+          </View>
+
           <View style={styles.header}>
             <Text style={styles.title}>Welcome Back!</Text>
             <Text style={styles.subtitle}>Login to continue</Text>
           </View>
 
-          {/* Tab Selector */}
           {smsOtpEnabled ? (
             <View style={styles.tabContainer}>
               <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeTab === 'mobile' }}
                 style={[styles.tabButton, activeTab === 'mobile' && styles.tabButtonActive]}
-                onPress={() => { setErrorMessage(''); setActiveTab('mobile'); }}
+                onPress={() => {
+                  setErrorMessage('');
+                  setActiveTab('mobile');
+                }}
               >
                 <Text style={[styles.tabText, activeTab === 'mobile' && styles.tabTextActive]}>
                   Mobile
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeTab === 'email' }}
                 style={[styles.tabButton, activeTab === 'email' && styles.tabButtonActive]}
-                onPress={() => { setErrorMessage(''); setActiveTab('email'); }}
+                onPress={() => {
+                  setErrorMessage('');
+                  setActiveTab('email');
+                }}
               >
                 <Text style={[styles.tabText, activeTab === 'email' && styles.tabTextActive]}>
                   Email
@@ -111,14 +147,11 @@ export function LoginScreen({ navigation }: Props) {
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={{ marginBottom: 12 }}>
-              <Text style={{ fontSize: 12, color: '#64748B' }}>
-                Sign in with Email &amp; Password · Mobile OTP Login Coming Soon
-              </Text>
-            </View>
+            <Text style={styles.otpGatedNote}>
+              Sign in with Email &amp; Password · Mobile OTP Login Coming Soon
+            </Text>
           )}
 
-          {/* Form */}
           <View style={styles.form}>
             {activeTab === 'mobile' ? (
               <View style={styles.inputGroup}>
@@ -142,6 +175,7 @@ export function LoginScreen({ navigation }: Props) {
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Email Address</Text>
                   <View style={styles.inputContainer}>
+                    <SvgActionMail width={18} height={18} stroke="#64748B" fill="none" />
                     <TextInput
                       style={styles.textInput}
                       placeholder="plumber@fixkart.com"
@@ -158,14 +192,30 @@ export function LoginScreen({ navigation }: Props) {
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Password</Text>
                   <View style={styles.inputContainer}>
+                    <SvgActionLock width={18} height={18} stroke="#64748B" fill="none" />
                     <TextInput
                       style={styles.textInput}
                       placeholder="••••••••"
                       placeholderTextColor="#94A3B8"
-                      secureTextEntry
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
                       value={password}
                       onChangeText={setPassword}
                     />
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                      style={styles.eyeButton}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      onPress={() => setShowPassword((prev) => !prev)}
+                    >
+                      {showPassword ? (
+                        <SvgActionEyeOff width={18} height={18} stroke="#0755E9" fill="none" />
+                      ) : (
+                        <SvgActionEye width={18} height={18} stroke="#64748B" fill="none" />
+                      )}
+                    </TouchableOpacity>
                   </View>
                 </View>
               </>
@@ -177,87 +227,60 @@ export function LoginScreen({ navigation }: Props) {
               </Text>
             ) : null}
 
-            {/* Remember Me & Forgot Password */}
             <View style={styles.rememberForgotRow}>
               <TouchableOpacity
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: rememberMe }}
+                accessibilityLabel="Remember me"
                 style={styles.rememberMe}
                 onPress={() => setRememberMe(!rememberMe)}
               >
                 <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
                   {rememberMe && (
-                    <SvgStatusVerifiedBadge width={12} height={12} fill="#FFFFFF" />
+                    <SvgStatusVerifiedBadge width={12} height={12} stroke="#FFFFFF" fill="none" />
                   )}
                 </View>
                 <Text style={styles.rememberText}>Remember me</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Forgot Password?"
                 style={styles.forgotBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                onPress={() =>
-                  Alert.alert(
-                    'Forgot Password',
-                    'Password reset instructions have been forwarded to your registered contact.'
-                  )
-                }
+                onPress={() => {
+                  setForgotVisible((prev) => !prev);
+                  if (Platform.OS !== 'web') {
+                    Alert.alert(
+                      'Forgot Password',
+                      'Please contact support@fixkart.in to reset your partner account password.'
+                    );
+                  }
+                }}
               >
                 <Text style={styles.forgotText}>Forgot Password?</Text>
               </TouchableOpacity>
             </View>
 
-            {/* Submit Button */}
+            {forgotVisible ? (
+              <Text style={styles.helperNote}>
+                To reset your partner account password, email support@fixkart.in.
+              </Text>
+            ) : null}
+
             <PrimaryButton
               title="Continue"
               onPress={handleContinue}
               loading={loading}
               style={styles.continueButton}
             />
-
-            {/* Social Divider */}
-            <View style={styles.dividerRow}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {/* Social Logins */}
-            <View style={styles.socialRow}>
-              <TouchableOpacity
-                style={styles.socialButton}
-                onPress={() =>
-                  Alert.alert(
-                    'Google Sign-In',
-                    'Google OAuth verification is enabled for registered FixKart partner accounts.'
-                  )
-                }
-              >
-                <View style={styles.socialIconG}>
-                  <Text style={styles.socialIconGText}>G</Text>
-                </View>
-                <Text style={styles.socialLabel}>Google</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.socialButton}
-                onPress={() =>
-                  Alert.alert(
-                    'Facebook Sign-In',
-                    'Facebook partner authentication is available for verified technicians.'
-                  )
-                }
-              >
-                <View style={styles.socialIconFb}>
-                  <Text style={styles.socialIconFbText}>f</Text>
-                </View>
-                <Text style={styles.socialLabel}>Facebook</Text>
-              </TouchableOpacity>
-            </View>
           </View>
 
-          {/* Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>New here?</Text>
             <TouchableOpacity
+              accessibilityRole="link"
+              accessibilityLabel="Sign up"
               style={styles.signUpBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onPress={() => navigation.navigate('Register')}
@@ -282,18 +305,47 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     alignSelf: 'center',
     paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingTop: 24,
     paddingBottom: 24,
-    justifyContent: 'space-between',
+    justifyContent: 'center',
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 8,
+    backgroundColor: '#F8FAFC',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 20,
+  },
+  brandBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#EEF4FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#0F172A',
+    lineHeight: 24,
+  },
+  brandSub: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textMuted,
+    letterSpacing: 1.2,
   },
   header: {
-    marginBottom: 24,
+    marginBottom: 12,
   },
   title: {
     fontSize: 26,
@@ -303,15 +355,20 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: '#64748B',
     marginTop: 4,
+  },
+  otpGatedNote: {
+    fontSize: 12,
+    color: '#64748B',
+    marginBottom: 18,
   },
   tabContainer: {
     flexDirection: 'row',
     backgroundColor: '#F1F5F9',
     borderRadius: 12,
     padding: 4,
-    marginBottom: 20,
+    marginBottom: 18,
   },
   tabButton: {
     flex: 1,
@@ -339,7 +396,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   form: {
-    gap: 16,
+    gap: 14,
   },
   inputGroup: {
     gap: 6,
@@ -371,13 +428,15 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
   },
   inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     borderRadius: 12,
     paddingHorizontal: 12,
     height: 48,
     backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
+    gap: 8,
   },
   textInput: {
     flex: 1,
@@ -385,12 +444,21 @@ const styles = StyleSheet.create({
     minHeight: 44,
     fontSize: 14,
     color: '#0F172A',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null),
+  },
+  eyeButton: {
+    width: 44,
+    height: 44,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   rememberForgotRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 4,
+    marginVertical: 2,
   },
   rememberMe: {
     flexDirection: 'row',
@@ -413,7 +481,7 @@ const styles = StyleSheet.create({
   },
   rememberText: {
     fontSize: 12,
-    color: '#64748B',
+    color: '#475569',
   },
   forgotBtn: {
     minHeight: 44,
@@ -424,88 +492,35 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#0755E9',
   },
+  helperNote: {
+    fontSize: 12,
+    color: '#475569',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 8,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
   continueButton: {
     height: 50,
     borderRadius: 12,
-    marginTop: 8,
+    marginTop: 6,
   },
   errorText: {
-    color: '#EF4444',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 12,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E2E8F0',
-  },
-  dividerText: {
-    fontSize: 11,
-    color: '#94A3B8',
-    paddingHorizontal: 12,
-  },
-  socialRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  socialButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 44,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    gap: 8,
-  },
-  socialIconG: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#EA4335',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  socialIconGText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  socialIconFb: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#1877F2',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  socialIconFbText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  socialLabel: {
+    color: '#B91C1C',
     fontSize: 12,
     fontWeight: '600',
-    color: '#334155',
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginTop: 20,
+    marginTop: 24,
   },
   footerText: {
-    fontSize: 12,
-    color: '#64748B',
+    fontSize: 13,
+    color: '#475569',
   },
   signUpBtn: {
     minHeight: 44,
@@ -515,6 +530,6 @@ const styles = StyleSheet.create({
   },
   signUpLink: {
     color: '#0755E9',
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

@@ -26,6 +26,10 @@ import SvgActionPlus from './actions/plus.svg';
 import SvgActionMinus from './actions/minus.svg';
 import SvgActionSearch from './actions/search.svg';
 import SvgActionLogout from './actions/logout.svg';
+import SvgActionEye from './actions/eye.svg';
+import SvgActionEyeOff from './actions/eye-off.svg';
+import SvgActionMail from './actions/mail.svg';
+import SvgActionLock from './actions/lock.svg';
 
 // Plumbing
 import SvgPlumbWrench from './plumbing/wrench.svg';
@@ -108,6 +112,10 @@ export {
   SvgActionMinus,
   SvgActionSearch,
   SvgActionLogout,
+  SvgActionEye,
+  SvgActionEyeOff,
+  SvgActionMail,
+  SvgActionLock,
 
   // Plumbing
   SvgPlumbWrench,

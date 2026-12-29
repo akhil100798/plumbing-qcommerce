@@ -120,12 +120,13 @@ export function SplashScreen({ navigation }: Props) {
           <View style={[styles.building, { height: 90, width: 24, left: 280 }]} />
         </View>
 
-        {/* 3D Character Mascot */}
-        <Image
-          source={MASCOT_ASSETS.mascot}
-          style={styles.mascotImage}
-          resizeMode="contain"
-        />
+        <View style={styles.mascotBadge}>
+          <Image
+            source={MASCOT_ASSETS.mascot}
+            style={styles.mascotImage}
+            resizeMode="contain"
+          />
+        </View>
       </Animated.View>
 
       {/* Footer Version Info */}
@@ -193,6 +194,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 20,
     width: '100%',
+    maxWidth: 360,
+    alignSelf: 'center',
     height: 120,
     opacity: 0.18,
   },
@@ -203,10 +206,26 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
-  mascotImage: {
-    width: Math.min(width * 0.8, 300),
-    height: 280,
+  mascotBadge: {
+    width: 232,
+    height: 232,
+    borderRadius: 116,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#E1EDFB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
     zIndex: 10,
+    shadowColor: '#0B57CF',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 3,
+  },
+  mascotImage: {
+    width: 204,
+    height: 204,
   },
   footer: {
     alignItems: 'center',
