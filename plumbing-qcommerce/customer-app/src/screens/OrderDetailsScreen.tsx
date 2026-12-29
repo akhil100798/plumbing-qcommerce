@@ -17,6 +17,7 @@ import { AppStackParamList } from '../types/navigation';
 import { OrderRepository } from '../services/orders/orderRepository';
 import { apiClient } from '../services/apiClient';
 import { SvgNavigationArrowLeft } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'OrderDetails'>;
 
@@ -78,6 +79,7 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
   if (!order) {
     return (
       <SafeAreaView style={styles.container}>
+        <WebContainer>
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -87,6 +89,7 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>Order not found.</Text>
         </View>
+        </WebContainer>
       </SafeAreaView>
     );
   }
@@ -116,6 +119,7 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -149,10 +153,15 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionHeader}>DELIVERY / SERVICE DETAILS</Text>
           <View style={styles.card}>
-            <Text style={styles.addressName}>Customer Contact</Text>
+            <Text style={styles.addressName}>{isProduct ? 'Delivery Address' : 'Service Address & Contact'}</Text>
             <Text style={styles.addressLine}>
-              {isProduct ? 'Standard Home Delivery' : order.description || 'Plumbing Service Job'}
+              {isProduct
+                ? order.addressLine1 || 'Standard Home Delivery'
+                : [order.addressLine1, order.city, order.postalCode].filter(Boolean).join(', ') || 'Address shared on booking'}
             </Text>
+            {!isProduct && order.contactPhone ? (
+              <Text style={styles.addressLine}>Phone: {order.contactPhone}</Text>
+            ) : null}
           </View>
         </View>
 
@@ -248,16 +257,23 @@ export function OrderDetailsScreen({ route, navigation }: Props) {
           />
         ) : null}
         <PrimaryButton
-          title={status === 'CANCELLED' ? 'Reorder Items' : 'Get Help / Support'}
-          onPress={() => setFeedbackMessage(
-            status === 'CANCELLED'
-              ? 'Reorder is available from the catalog. Choose the items you need to continue.'
-              : 'Support request noted. Our team will contact you shortly.'
-          )}
+          title={status === 'CANCELLED' ? (isProduct ? 'Reorder Items' : 'Book Again') : 'Get Help / Support'}
+          onPress={() => {
+            if (status === 'CANCELLED') {
+              if (!isProduct) {
+                navigation.navigate('BookPlumber');
+              } else {
+                setFeedbackMessage('Reorder is available from the catalog. Choose the items you need to continue.');
+              }
+              return;
+            }
+            navigation.navigate('Support');
+          }}
           style={styles.actionBtn}
         />
         {feedbackMessage ? <Text accessibilityRole="alert" style={styles.feedbackMessage}>{feedbackMessage}</Text> : null}
       </View>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -292,9 +308,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,

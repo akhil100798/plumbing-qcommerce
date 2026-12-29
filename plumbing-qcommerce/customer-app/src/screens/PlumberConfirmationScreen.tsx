@@ -19,6 +19,7 @@ import { PrimaryButton } from '../components/common/PrimaryButton';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import { SvgNavigationArrowLeft } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 import { PlumberRepository } from '../services/plumbers/plumberRepository';
 
@@ -81,6 +82,7 @@ export function PlumberConfirmationScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -101,7 +103,6 @@ export function PlumberConfirmationScreen({ route, navigation }: Props) {
         <TextInput value={postalCode} onChangeText={setPostalCode} placeholder="Postal code" keyboardType="number-pad" style={styles.input} />
         <TextInput value={contactPhone} onChangeText={setContactPhone} placeholder="Contact phone" keyboardType="phone-pad" style={styles.input} />
         <TextInput value={landmark} onChangeText={setLandmark} placeholder="Landmark (optional)" style={styles.input} />
-        <TextInput value={coordinates} onChangeText={setCoordinates} placeholder="Latitude, longitude" keyboardType="numbers-and-punctuation" style={styles.input} />
         {(() => {
           const [lat, lng] = coordinates.split(',').map((value) => Number(value.trim()));
           const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
@@ -111,7 +112,7 @@ export function PlumberConfirmationScreen({ route, navigation }: Props) {
                 <Marker coordinate={{ latitude: lat, longitude: lng }} />
               </MapView>
             </View>
-          ) : <Text style={styles.locationUnavailable}>Location unavailable until valid coordinates are provided.</Text>;
+          ) : null;
         })()}
 
         <Text style={styles.sectionTitle}>Assignment status</Text>
@@ -125,12 +126,12 @@ export function PlumberConfirmationScreen({ route, navigation }: Props) {
               <Text style={styles.value}>{issueType}</Text>
             </View>
             <View style={styles.row}>
-              <Text style={styles.label}>Base Inspection Fee</Text>
-              <Text style={styles.value}>{createdOrder?.visitFee != null ? `${createdOrder.currency || 'INR'} ${createdOrder.visitFee}` : 'Returned by backend after request'}</Text>
+              <Text style={styles.label}>Inspection / Visit Fee</Text>
+              <Text style={styles.value}>{createdOrder?.visitFee != null ? `₹${createdOrder.visitFee}` : 'Shared before work starts'}</Text>
             </View>
             <View style={[styles.row, styles.totalRow]}>
               <Text style={styles.totalLabel}>Total Payable</Text>
-              <Text style={styles.totalValue}>{createdOrder?.visitFee != null ? `${createdOrder.currency || 'INR'} ${createdOrder.visitFee}` : 'See final backend amount'}</Text>
+              <Text style={styles.totalValue}>{createdOrder?.visitFee != null ? `₹${createdOrder.visitFee}` : 'Quote after inspection'}</Text>
             </View>
           </View>
         </View>
@@ -144,6 +145,7 @@ export function PlumberConfirmationScreen({ route, navigation }: Props) {
           style={styles.confirmBtn}
         />
       </View>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -164,9 +166,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,

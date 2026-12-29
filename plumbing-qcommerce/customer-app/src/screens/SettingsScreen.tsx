@@ -87,7 +87,7 @@ export function SettingsScreen({ navigation }: Props) {
           />
         </View>
 
-        <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>About PlumbCommerce</Text>
+        <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>About FixKart</Text>
         <View style={styles.cardContainer}>
           <TouchableOpacity style={styles.infoRow} onPress={() => alert('Opening Terms of Service...')}>
             <Text style={styles.infoLabel}>Terms of Service</Text>
@@ -105,7 +105,7 @@ export function SettingsScreen({ navigation }: Props) {
           </View>
         </View>
 
-        <Text style={styles.footerBrand}>PlumbCommerce © 2026</Text>
+        <Text style={styles.footerBrand}>FixKart © 2026</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -127,9 +127,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,

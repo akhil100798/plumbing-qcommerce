@@ -437,6 +437,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textPrimary,
     height: '100%',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null),
   },
   eyeBtn: {
     width: 44,

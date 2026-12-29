@@ -113,11 +113,13 @@ export function OnboardingScreen({ navigation }: Props) {
         ]}
       >
         <View style={[styles.mascotCircle, { backgroundColor: currentSlide.accent }]}>
-          <Animated.Image
-            source={plumberMascotSource}
-            style={styles.mascotImage}
-            resizeMode="contain"
-          />
+          <View style={styles.mascotBadge}>
+            <Animated.Image
+              source={plumberMascotSource}
+              style={styles.mascotImage}
+              resizeMode="contain"
+            />
+          </View>
         </View>
 
         <Text style={styles.title}>{currentSlide.title}</Text>
@@ -234,9 +236,18 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#E2E8F0',
   },
+  mascotBadge: {
+    width: 196,
+    height: 196,
+    borderRadius: 98,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   mascotImage: {
-    width: 210,
-    height: 210,
+    width: 176,
+    height: 176,
   },
   title: {
     fontSize: 24,
