@@ -20,6 +20,7 @@ import {
   SvgActionsCall,
   SvgProfileDocumentLegal,
 } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Support'>;
 
@@ -61,6 +62,7 @@ export function SupportScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -115,6 +117,7 @@ export function SupportScreen({ navigation }: Props) {
           );
         })}
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }

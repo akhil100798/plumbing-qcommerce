@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -153,7 +154,11 @@ export function PlumberConfirmationScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 1080 : undefined,
+    alignSelf: 'center',
     backgroundColor: colors.background,
+    ...(Platform.OS === 'web' ? ({ marginHorizontal: 'auto' } as any) : null),
   },
   header: {
     flexDirection: 'row',
@@ -188,6 +193,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.huge,
   },
   input: {
+    width: '100%',
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: borderRadius.md,
