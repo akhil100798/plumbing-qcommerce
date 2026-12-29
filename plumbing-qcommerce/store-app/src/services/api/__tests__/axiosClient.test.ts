@@ -8,7 +8,7 @@ vi.mock('../tokenStorage', () => ({
   },
 }));
 
-import { resolveApiBaseUrl } from '../axiosClient';
+import { apiClient, resolveApiBaseUrl } from '../axiosClient';
 
 describe('store axiosClient resolveApiBaseUrl', () => {
   it('returns cleaned explicit URL when provided', () => {
@@ -62,5 +62,29 @@ describe('store axiosClient resolveApiBaseUrl', () => {
       NODE_ENV: 'production',
     });
     expect(prodUrl).toBe('https://plumbing-qcommerce.onrender.com');
+  });
+});
+
+describe('store axiosClient auth 401 handling', () => {
+  it('returns Invalid email or password on /auth/login 401 instead of Session expired', async () => {
+    const rejectedHandler = (apiClient.interceptors.response as any).handlers[0].rejected;
+    const err = {
+      config: { url: '/auth/login', headers: {} },
+      response: { status: 401, data: {} },
+      message: 'Request failed with status code 401',
+    };
+
+    await expect(rejectedHandler(err)).rejects.toThrow('Invalid email or password.');
+  });
+
+  it('preserves explicit server message on /auth/login 401', async () => {
+    const rejectedHandler = (apiClient.interceptors.response as any).handlers[0].rejected;
+    const err = {
+      config: { url: '/auth/login', headers: {} },
+      response: { status: 401, data: { message: 'Bad credentials' } },
+      message: 'Request failed with status code 401',
+    };
+
+    await expect(rejectedHandler(err)).rejects.toThrow('Bad credentials');
   });
 });

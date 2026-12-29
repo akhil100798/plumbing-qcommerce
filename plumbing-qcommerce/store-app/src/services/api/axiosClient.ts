@@ -110,7 +110,13 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (error.response?.status === 401 && !originalRequest._retry && originalRequest.url !== '/auth/refresh') {
+    const requestUrl = originalRequest?.url || '';
+    const isAuthCredentialEndpoint =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/refresh');
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthCredentialEndpoint) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -164,6 +170,8 @@ apiClient.interceptors.response.use(
       message = data.message;
     } else if (data && data.error) {
       message = data.error;
+    } else if (error.response?.status === 401 && requestUrl.includes('/auth/login')) {
+      message = 'Invalid email or password.';
     } else if (error.message) {
       message = error.message;
     }

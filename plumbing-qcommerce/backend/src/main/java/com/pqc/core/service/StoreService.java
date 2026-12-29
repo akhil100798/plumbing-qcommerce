@@ -143,14 +143,19 @@ public class StoreService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Catalog Product not found with ID: " + productId));
 
-        Stock stock = stockRepository.findByStoreIdAndProductId(store.getId(), productId)
-                .orElseGet(() -> Stock.builder()
-                        .store(store)
-                        .product(product)
-                        .availableQuantity(0)
-                        .reservedQuantity(0)
-                        .lowStockThreshold(lowStockThreshold != null ? lowStockThreshold : 5)
-                        .build());
+        if (stockRepository.findByStoreIdAndProductId(store.getId(), productId).isPresent()) {
+            throw new ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "This product is already in your store inventory.");
+        }
+
+        Stock stock = Stock.builder()
+                .store(store)
+                .product(product)
+                .availableQuantity(0)
+                .reservedQuantity(0)
+                .lowStockThreshold(lowStockThreshold != null ? lowStockThreshold : 5)
+                .build();
 
         if (initialQuantity != null && initialQuantity >= 0) {
             stock.setAvailableQuantity(initialQuantity);

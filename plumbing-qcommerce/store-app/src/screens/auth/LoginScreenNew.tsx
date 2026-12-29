@@ -34,11 +34,16 @@ export function LoginScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [contactInfoVisible, setContactInfoVisible] = useState(false);
 
   const handleLogin = async () => {
     setErrorMessage('');
     if (!email.trim() || !password.trim()) {
       setErrorMessage('Please enter both email address and password.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMessage('Please enter a valid email address.');
       return;
     }
 
@@ -97,7 +102,7 @@ export function LoginScreen({ navigation }: Props) {
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Email Address</Text>
               <View style={styles.inputWrapper}>
-                <StoreIcon name="message" size={18} color={colors.textSecondary} style={styles.inputIcon} />
+                <StoreIcon name="mail" size={18} color={colors.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.textInput}
                   placeholder="store@fixkart.com"
@@ -130,6 +135,7 @@ export function LoginScreen({ navigation }: Props) {
                   onPress={() => setShowPassword(!showPassword)}
                   style={styles.eyeButton}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
                   accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
                 >
                   <StoreIcon
@@ -157,11 +163,19 @@ export function LoginScreen({ navigation }: Props) {
               <TouchableOpacity
                 style={styles.contactAdminBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                onPress={() => Alert.alert('Contact Administrator', 'Please reach out to support@fixkart.com to reset your partner store credentials.')}
+                accessibilityRole="button"
+                accessibilityLabel="Contact admin"
+                onPress={() => setContactInfoVisible((prev) => !prev)}
               >
                 <Text style={styles.forgotText}>Contact admin</Text>
               </TouchableOpacity>
             </View>
+
+            {contactInfoVisible ? (
+              <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize.xs, marginBottom: spacing.sm }}>
+                To reset partner store credentials, email support@fixkart.in.
+              </Text>
+            ) : null}
 
             {errorMessage ? (
               <Text
@@ -329,6 +343,7 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     color: colors.textPrimary,
     paddingVertical: 0,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null),
   },
   eyeButton: {
     width: 44,

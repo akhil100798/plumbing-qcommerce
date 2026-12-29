@@ -1,5 +1,6 @@
 package com.pqc.core.controller;
 
+import com.pqc.core.dto.StockPublicDto;
 import com.pqc.core.dto.StorePublicDto;
 import com.pqc.core.entity.Stock;
 import com.pqc.core.entity.Store;
@@ -52,9 +53,9 @@ public class StoreController {
 
     @PostMapping("/me/inventory")
     @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
-    public ResponseEntity<Stock> addCatalogProductToInventory(@RequestBody AddCatalogProductRequest body) {
-        return ResponseEntity.ok(storeService.addCatalogProductToInventory(
-                body.productId(), body.initialQuantity(), body.lowStockThreshold()));
+    public ResponseEntity<StockPublicDto> addCatalogProductToInventory(@RequestBody AddCatalogProductRequest body) {
+        return ResponseEntity.ok(StockPublicDto.from(storeService.addCatalogProductToInventory(
+                body.productId(), body.initialQuantity(), body.lowStockThreshold())));
     }
 
     @GetMapping
@@ -117,15 +118,19 @@ public class StoreController {
 
     @GetMapping("/me/inventory")
     @PreAuthorize("hasAnyRole('STORE_MANAGER', 'ADMIN')")
-    public ResponseEntity<List<Stock>> getCurrentStoreInventory() {
+    public ResponseEntity<List<StockPublicDto>> getCurrentStoreInventory() {
         Store store = storeService.getCurrentStoreForManager();
-        return ResponseEntity.ok(stockRepository.findByStoreId(store.getId()));
+        return ResponseEntity.ok(stockRepository.findByStoreId(store.getId()).stream()
+                .map(StockPublicDto::from)
+                .toList());
     }
 
     @GetMapping("/{id}/inventory")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<Stock>> getStoreInventory(@PathVariable Long id) {
-        return ResponseEntity.ok(stockRepository.findByStoreId(id));
+    public ResponseEntity<List<StockPublicDto>> getStoreInventory(@PathVariable Long id) {
+        return ResponseEntity.ok(stockRepository.findByStoreId(id).stream()
+                .map(StockPublicDto::from)
+                .toList());
     }
 
     @GetMapping("/nearby")
