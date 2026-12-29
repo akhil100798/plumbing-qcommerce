@@ -225,7 +225,7 @@ export function ActiveJobScreen({ route, navigation }: Props) {
               <Text style={styles.idBadgeText}>#{displayJob.jobId}</Text>
             </View>
             <View style={styles.statusBadge}>
-              <Text style={styles.statusText}>{displayJob.status.toUpperCase()}</Text>
+              <Text style={styles.statusText}>{((displayJob as any).rawStatus || displayJob.status).toUpperCase()}</Text>
             </View>
           </View>
 

@@ -50,7 +50,7 @@ public interface ServiceOrderRepository extends JpaRepository<ServiceOrder, Long
     long countByStatusAndCreatedAtBetween(OrderStatus status, LocalDateTime start, LocalDateTime end);
     boolean existsByCustomer_IdAndPlumber_IdAndStatusIn(Long customerId, Long plumberId, List<OrderStatus> statuses);
 
-    @Query("SELECT SUM(o.totalAmount) FROM ServiceOrder o WHERE o.status = 'COMPLETED'")
+    @Query("SELECT SUM(o.totalAmount) FROM ServiceOrder o WHERE o.status IN ('COMPLETED', 'CUSTOMER_CONFIRMED', 'PAID')")
     BigDecimal sumCompletedOrdersRevenue();
 
     long countByStatus(OrderStatus status);

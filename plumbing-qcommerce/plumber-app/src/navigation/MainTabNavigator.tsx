@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     maxWidth: Platform.OS === 'web' ? 1080 : undefined,
     alignSelf: 'center',
     flexShrink: 0,
-    paddingBottom: 12,
+    paddingBottom: 14,
     paddingTop: 6,
     overflow: 'visible',
     ...(Platform.OS === 'web' ? ({ marginHorizontal: 'auto' } as any) : null),
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 2,
     marginBottom: 0,
-    lineHeight: 14,
+    lineHeight: 16,
     height: 'auto' as any,
   },
   iconWrapper: {
