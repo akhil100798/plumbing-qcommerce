@@ -769,7 +769,7 @@ export function HomeScreen({ navigation }: any) {
             <TouchableOpacity
               style={styles.seeAllBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              onPress={() => navigation.navigate('Categories')}
+              onPress={() => navigation.navigate('ProductListing', { categoryId: 0, categoryName: 'All Products' })}
               accessibilityRole="button"
               accessibilityLabel="Browse all products"
             >

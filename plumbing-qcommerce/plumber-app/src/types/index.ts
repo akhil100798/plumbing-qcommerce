@@ -34,6 +34,7 @@ export interface ActiveJob {
   jobId: string;
   customer: CustomerInfo;
   status: 'assigned' | 'accepted' | 'started' | 'completed' | 'reached' | 'on_the_way';
+  rawStatus?: string;
   address: string;
   latitude?: number | null;
   longitude?: number | null;

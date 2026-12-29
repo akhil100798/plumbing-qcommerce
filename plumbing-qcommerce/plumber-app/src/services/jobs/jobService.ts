@@ -57,6 +57,7 @@ const mapServiceOrderToActiveJob = (order: any, status?: ActiveJob['status']): A
       rating: order.customer?.rating ?? order.customerRating ?? null,
     },
     status: mappedStatus,
+    rawStatus: order.status || mappedStatus,
     address: serviceLocation(order),
     latitude: order.customerLatitude ?? order.latitude ?? null,
     longitude: order.customerLongitude ?? order.longitude ?? null,
