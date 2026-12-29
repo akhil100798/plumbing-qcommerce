@@ -44,7 +44,7 @@ export function SupportScreen({ navigation }: Props) {
     {
       id: 'f3',
       q: 'How do returns and refunds work?',
-      a: 'Any unused materials or cancelled bookings will be refunded instantly back into your PlumbCommerce Wallet. You can transfer wallet balances back to your bank account anytime.',
+      a: 'Any unused materials or cancelled bookings will be refunded back into your FixKart Wallet.',
     },
     {
       id: 'f4',
@@ -78,9 +78,9 @@ export function SupportScreen({ navigation }: Props) {
         />
         <SupportOptionCard
           icon={<SvgActionsCall width={22} height={22} stroke={colors.primary} />}
-          title="Call Support"
-          description="Speak to our 24/7 helpdesk helpline at +1-800-PLUMBCO"
-          onPress={() => alert('Dialing +1-800-PLUMBCO emergency helpline...')}
+          title="Email Support"
+          description="Reach our support team at support@fixkart.in"
+          onPress={() => alert('Support email: support@fixkart.in')}
         />
         <SupportOptionCard
           icon={<SvgProfileDocumentLegal width={22} height={22} stroke={colors.primary} />}

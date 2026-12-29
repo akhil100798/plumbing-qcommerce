@@ -33,12 +33,13 @@ import { AppIcon } from '../components/common/AppIcon';
 import { IconBadge } from '../components/common/IconBadge';
 import { AnimatedBanner } from '../components/common/AnimatedBanner';
 import { SvgNavigationChevronDown } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 import LocationPinIcon from '../assets/icons/location-pin.svg';
 import NotificationIcon from '../assets/icons/notification.svg';
 import PipeLeakIcon from '../assets/icons/pipe-leak.svg';
 import TapRepairIcon from '../assets/icons/tap-repair.svg';
-import ToiletRepairIcon from '../assets/icons/drain-cleaning.svg';
+import ToiletRepairIcon from '../assets/icons/plumbing.svg';
 import WaterTankIcon from '../assets/icons/water-heater.svg';
 import MotorRepairIcon from '../assets/icons/repair.svg';
 import PlusIcon from '../assets/icons/plus.svg';
@@ -418,7 +419,7 @@ export function HomeScreen({ navigation }: any) {
       setIsApprovingPayment(false);
       setMaterialPaymentRequest(null);
       Alert.alert(
-        'S& Payment Approved!',
+        'Payment Approved!',
         'Parts are being dispatched to your plumber\'s location. Work will resume shortly.'
       );
     } catch (err: any) {
@@ -478,9 +479,10 @@ export function HomeScreen({ navigation }: any) {
     const trackingPartner = activeProductOrder.deliveryPartnerName;
     return (
       <SafeAreaView style={styles.container}>
+        <WebContainer>
         <ScrollView contentContainerStyle={styles.trackingContent}>
           <View style={[styles.hero, { backgroundColor: '#1E3A8A' }]}>
-            <Text style={[styles.brand, { color: '#93C5FD' }]}>PlumbCommerce Quick-Commerce</Text>
+            <Text style={[styles.brand, { color: '#93C5FD' }]}>FixKart Quick-Commerce</Text>
             <Text style={styles.heroTitle}>Track Materials Order #{activeProductOrder.id}</Text>
             <Text style={[styles.heroSub, { color: '#BFDBFE' }]}>Hyperlocal delivery in 30-45 minutes</Text>
           </View>
@@ -555,6 +557,7 @@ export function HomeScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
         </ScrollView>
+        </WebContainer>
       </SafeAreaView>
     );
   }
@@ -563,6 +566,7 @@ export function HomeScreen({ navigation }: any) {
   if (activeJob) {
     return (
       <SafeAreaView style={styles.container}>
+        <WebContainer>
         <ScrollView contentContainerStyle={styles.trackingContent}>
           {/* Phase 3: Material Payment Approval Card -> floats at top if request is pending */}
           {materialPaymentRequest && (
@@ -596,7 +600,7 @@ export function HomeScreen({ navigation }: any) {
           )}
 
           <View style={styles.hero}>
-            <Text style={styles.brand}>PlumbCommerce</Text>
+            <Text style={styles.brand}>FixKart</Text>
             <Text style={styles.heroTitle}>Your plumber is on the way</Text>
             <Text style={styles.heroSub}>Live assignment for {selectedCategoryLabel.toLowerCase()}.</Text>
           </View>
@@ -652,12 +656,14 @@ export function HomeScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
         </ScrollView>
+        </WebContainer>
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <View style={styles.locationSelector}>
           <AppIcon icon={LocationPinIcon} size={18} color={colors.primary} />
@@ -789,8 +795,8 @@ export function HomeScreen({ navigation }: any) {
             <Text style={styles.promiseLabel}>avg response</Text>
           </View>
           <View style={styles.promiseCard}>
-            <Text style={styles.promiseValue}>Rs. 0</Text>
-            <Text style={styles.promiseLabel}>hidden fees</Text>
+            <Text style={styles.promiseValue}>Upfront</Text>
+            <Text style={styles.promiseLabel}>quote before work</Text>
           </View>
           <View style={styles.promiseCard}>
             <Text style={styles.promiseValue}>24/7</Text>
@@ -829,21 +835,30 @@ export function HomeScreen({ navigation }: any) {
 
         <Text style={[styles.sectionTitle, { marginTop: 24 }]}>Order Materials (Q-Commerce)</Text>
         <View style={styles.productList}>
-          {Array.isArray(products) && products.map((p) => {
-            const count = cart[p.id] || 0;
-            return (
-              <View key={p.id} style={styles.productCard}>
-                <View style={styles.productInfo}>
-                  <Text style={styles.productName}>{p.name}</Text>
-                  <Text style={styles.productPrice}>Rs. {p.price}</Text>
-                  <Text style={styles.productCategory}>{p.categoryName}</Text>
+          {Array.isArray(products) && products.length > 0 ? (
+            products.map((p) => {
+              const count = cart[p.id] || 0;
+              return (
+                <View key={p.id} style={styles.productCard}>
+                  <View style={styles.productInfo}>
+                    <Text style={styles.productName}>{p.name}</Text>
+                    <Text style={styles.productPrice}>Rs. {p.price}</Text>
+                    <Text style={styles.productCategory}>{p.categoryName}</Text>
+                  </View>
+                  <TouchableOpacity style={styles.addButton} onPress={() => addToCart(p.id)}>
+                    <Text style={styles.addButtonText}>{count > 0 ? `Add More (${count})` : 'Add'}</Text>
+                  </TouchableOpacity>
                 </View>
-                <TouchableOpacity style={styles.addButton} onPress={() => addToCart(p.id)}>
-                  <Text style={styles.addButtonText}>{count > 0 ? `Add More (${count})` : 'Add'}</Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })}
+              );
+            })
+          ) : (
+            <View style={styles.emptyMaterialsCard}>
+              <Text style={styles.emptyMaterialsTitle}>Materials catalog coming soon</Text>
+              <Text style={styles.emptyMaterialsSub}>
+                No standalone parts are listed right now. Nearby hardware stores can supply materials during your booked visit.
+              </Text>
+            </View>
+          )}
         </View>
 
         {Object.values(cart).some(c => c > 0) && (
@@ -882,18 +897,8 @@ export function HomeScreen({ navigation }: any) {
             )}
           </TouchableOpacity>
         </View>
-
-        {/* Temporary Logout button for testing Auth flows */}
-        <TouchableOpacity
-          style={[styles.secondaryButton, { marginTop: 24 }]}
-          onPress={() => {
-            dispatch(logout());
-            navigation.navigate('Auth', { screen: 'Login' });
-          }}
-        >
-          <Text style={styles.secondaryButtonText}>Logout / Return to Login</Text>
-        </TouchableOpacity>
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -1137,6 +1142,24 @@ const styles = StyleSheet.create({
   secondaryButton: { marginTop: 20, height: 52, borderRadius: 16, borderWidth: 1, borderColor: '#FCA5A5', alignItems: 'center', justifyContent: 'center' },
   secondaryButtonText: { color: '#DC2626', fontSize: 15, fontWeight: '900' },
   productList: { gap: 10, marginTop: 12, marginBottom: 15 },
+  emptyMaterialsCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  emptyMaterialsTitle: {
+    color: '#111827',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  emptyMaterialsSub: {
+    color: '#6B7280',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
+  },
   productCard: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'space-between' },
   productInfo: { flex: 1 },
   productName: { color: '#111827', fontSize: 16, fontWeight: '800' },

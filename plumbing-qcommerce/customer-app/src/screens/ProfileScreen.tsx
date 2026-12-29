@@ -14,6 +14,15 @@ import {
 import { useSelector, useDispatch } from 'react-redux';
 
 import { ProfileMenuItem } from '../components/cards/ProfileMenuItem';
+import { WebContainer } from '../components/common/WebContainer';
+import {
+  SvgPaymentsWallet,
+  SvgProfileLocationPin,
+  SvgPaymentsCard,
+  SvgProfileSettingsGear,
+  SvgActionsChat,
+  SvgActionsLogout,
+} from '../assets/svg';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList, MainTabParamList } from '../types/navigation';
 import { RootState } from '../redux/store';
@@ -81,88 +90,90 @@ export function ProfileScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Account Profile</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* User Card */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{getInitials(user?.fullName || 'User')}</Text>
-          </View>
-          <View style={styles.userInfo}>
-            <Text style={styles.userName}>{user?.fullName || 'Guest User'}</Text>
-            <Text style={styles.userEmail}>{user?.email || 'guest@plumbcommerce.com'}</Text>
-            <Text style={styles.userPhone}>{user?.phone || 'No phone number'}</Text>
-          </View>
+      <WebContainer>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Account Profile</Text>
         </View>
 
-        {/* Stats Row */}
-        <View style={styles.statsRow}>
-          <TouchableOpacity style={styles.statBox} onPress={() => navigation.navigate('Wallet')}>
-            <Text style={styles.statVal}>₹{walletBalance}</Text>
-            <Text style={styles.statLabel}>Wallet</Text>
-          </TouchableOpacity>
-          <View style={styles.statBoxDivider} />
-          <View style={styles.statBox}>
-            <Text style={styles.statVal}>{totalOrders}</Text>
-            <Text style={styles.statLabel}>Orders</Text>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* User Card */}
+          <View style={styles.profileCard}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{getInitials(user?.fullName || 'User')}</Text>
+            </View>
+            <View style={styles.userInfo}>
+              <Text style={styles.userName}>{user?.fullName || 'Guest User'}</Text>
+              <Text style={styles.userEmail}>{user?.email || 'Sign in to view account'}</Text>
+              <Text style={styles.userPhone}>{user?.phone || 'No phone number'}</Text>
+            </View>
           </View>
-          <View style={styles.statBoxDivider} />
-          <View style={styles.statBox}>
-            <Text style={styles.statVal}>4.8</Text>
-            <Text style={styles.statLabel}>Rating</Text>
+
+          {/* Stats Row */}
+          <View style={styles.statsRow}>
+            <TouchableOpacity style={styles.statBox} onPress={() => navigation.navigate('Wallet')}>
+              <Text style={styles.statVal}>₹{walletBalance}</Text>
+              <Text style={styles.statLabel}>Wallet</Text>
+            </TouchableOpacity>
+            <View style={styles.statBoxDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statVal}>{totalOrders}</Text>
+              <Text style={styles.statLabel}>Orders</Text>
+            </View>
+            <View style={styles.statBoxDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statVal}>—</Text>
+              <Text style={styles.statLabel}>Rating</Text>
+            </View>
           </View>
-        </View>
 
-        <Text style={styles.sectionTitle}>Account & Services</Text>
+          <Text style={styles.sectionTitle}>Account & Services</Text>
 
-        <ProfileMenuItem
-          icon="WALLET"
-          title="Wallet & Offers"
-          subtitle="View balance, add money, and browse active promos"
-          onPress={() => navigation.navigate('Wallet')}
-        />
-
-        <ProfileMenuItem
-          icon="LOCATION"
-          title="Address Management"
-          subtitle="Manage your home, office, and other saved addresses"
-          onPress={() => navigation.navigate('AddressManagement')}
-        />
-
-        <ProfileMenuItem
-          icon="PAYMENT"
-          title="Payment Methods"
-          subtitle="Saved UPIs, debit cards, and wallets"
-          onPress={() => navigation.navigate('PaymentMethods')}
-        />
-
-        <ProfileMenuItem
-          icon="SETTINGS"
-          title="Settings"
-          subtitle="Notifications, permissions, and app preferences"
-          onPress={() => navigation.navigate('Settings')}
-        />
-
-        <ProfileMenuItem
-          icon="SUPPORT"
-          title="Help & Support"
-          subtitle="Frequently asked questions and support chats"
-          onPress={() => navigation.navigate('Support')}
-        />
-
-        <View style={styles.logoutContainer}>
           <ProfileMenuItem
-            icon="LOGOUT"
-            title="Log Out"
-            onPress={handleLogout}
-            showArrow={false}
-            textColor={colors.error}
+            icon={<SvgPaymentsWallet width={20} height={20} stroke={colors.primary} />}
+            title="Wallet & Offers"
+            subtitle="View balance, add money, and browse active promos"
+            onPress={() => navigation.navigate('Wallet')}
           />
-        </View>
-      </ScrollView>
+
+          <ProfileMenuItem
+            icon={<SvgProfileLocationPin width={20} height={20} stroke={colors.primary} />}
+            title="Address Management"
+            subtitle="Manage your home, office, and other saved addresses"
+            onPress={() => navigation.navigate('AddressManagement')}
+          />
+
+          <ProfileMenuItem
+            icon={<SvgPaymentsCard width={20} height={20} stroke={colors.primary} />}
+            title="Payment Methods"
+            subtitle="Saved UPIs, debit cards, and wallets"
+            onPress={() => navigation.navigate('PaymentMethods')}
+          />
+
+          <ProfileMenuItem
+            icon={<SvgProfileSettingsGear width={20} height={20} stroke={colors.primary} />}
+            title="Settings"
+            subtitle="Notifications, permissions, and app preferences"
+            onPress={() => navigation.navigate('Settings')}
+          />
+
+          <ProfileMenuItem
+            icon={<SvgActionsChat width={20} height={20} stroke={colors.primary} />}
+            title="Help & Support"
+            subtitle="Frequently asked questions and support"
+            onPress={() => navigation.navigate('Support')}
+          />
+
+          <View style={styles.logoutContainer}>
+            <ProfileMenuItem
+              icon={<SvgActionsLogout width={20} height={20} stroke={colors.error} />}
+              title="Log Out"
+              onPress={handleLogout}
+              showArrow={false}
+              textColor={colors.error}
+            />
+          </View>
+        </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }

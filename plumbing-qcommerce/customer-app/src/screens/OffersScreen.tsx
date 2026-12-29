@@ -53,7 +53,7 @@ export function OffersScreen({ navigation }: Props) {
       id: 'o4',
       code: 'WALLETSAVE',
       discountText: '10%\nCB',
-      description: 'Get 10% cashback directly into your PlumbCommerce wallet on using UPI',
+      description: 'Get 10% cashback directly into your FixKart wallet on using UPI',
       expiryText: 'Valid till Dec 31, 2026',
     },
   ]);

@@ -18,6 +18,7 @@ import { RootState } from '../redux/store';
 import { markAsRead, markAllRead, setNotifications } from '../redux/slices/notificationsSlice';
 import { NotificationRepository } from '../services/notifications/notificationRepository';
 import { SvgNavigationArrowLeft } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Notifications'>;
 
@@ -59,6 +60,7 @@ export function NotificationsScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <View style={styles.left}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -92,6 +94,7 @@ export function NotificationsScreen({ navigation }: Props) {
           ))
         )}
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -117,9 +120,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,

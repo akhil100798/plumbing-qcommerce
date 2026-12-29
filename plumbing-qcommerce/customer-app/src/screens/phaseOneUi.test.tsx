@@ -244,17 +244,16 @@ describe('customer Phase 1 request UI', () => {
     expect(navigation.replace).not.toHaveBeenCalledWith('PlumberTracking', expect.objectContaining({ plumberName: '' }));
   });
 
-  it('renders maps only for real coordinates and shows unavailable state otherwise', async () => {
+  it('hides raw latitude/longitude input and shows clean quote copy on booking confirmation', async () => {
     const navigation = { replace: vi.fn(), goBack: vi.fn() };
     let renderer!: TestRenderer.ReactTestRenderer;
     await act(async () => { renderer = TestRenderer.create(<PlumberConfirmationScreen route={route()} navigation={navigation as any} />); });
-    expect(texts(renderer)).toContain('Location unavailable');
+    const output = texts(renderer);
+    expect(output).not.toContain('Location unavailable');
+    expect(output).toContain('Shared before work starts');
+    expect(output).toContain('Quote after inspection');
     expect(renderer.root.findAllByType('MapView' as any)).toHaveLength(0);
-    const coordinateInput = renderer.root.findAllByType('TextInput' as any)[5];
-    await act(async () => { coordinateInput.props.onChangeText('19.0760,72.8777'); });
-    expect(renderer.root.findAllByType('MapView' as any)).toHaveLength(1);
-    const region = renderer.root.findByType('MapView' as any).props.initialRegion;
-    expect(region.latitude).not.toBe(0); expect(region.longitude).not.toBe(0);
+    expect(renderer.root.findAllByType('TextInput' as any)).toHaveLength(5);
   });
 
   it('renders unassigned state without fabricated plumber identity, rating, jobs, or id', async () => {

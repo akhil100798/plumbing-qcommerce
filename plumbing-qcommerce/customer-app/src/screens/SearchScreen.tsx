@@ -12,7 +12,8 @@ import {
 import { SearchBar } from '../components/common/SearchBar';
 import { colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
-import { SvgNavigationArrowLeft } from '../assets/svg';
+import { SvgNavigationArrowLeft, SvgEcommerceTrending } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'Search'>;
 
@@ -75,6 +76,7 @@ export function SearchScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -165,7 +167,7 @@ export function SearchScreen({ navigation }: Props) {
                   style={styles.trendingItem}
                   onPress={() => handleSelectSearch(item)}
                 >
-                  <Text style={styles.trendingIcon}>HOT</Text>
+                  <SvgEcommerceTrending width={18} height={18} stroke={colors.primary} />
                   <Text style={styles.trendingText}>{item}</Text>
                 </TouchableOpacity>
               ))}
@@ -173,6 +175,7 @@ export function SearchScreen({ navigation }: Props) {
           </View>
         </ScrollView>
       )}
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -193,9 +196,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,

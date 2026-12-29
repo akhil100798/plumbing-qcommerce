@@ -162,7 +162,14 @@ export function WalletScreen({ navigation }: Props) {
 
         {/* Recent Transactions List */}
         <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>Recent Transactions</Text>
-        {transactions.map((tx) => (
+        {transactions.length === 0 ? (
+          <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: borderRadius.md, padding: spacing.lg, alignItems: 'center' }}>
+            <Text style={{ fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.bold, color: colors.textPrimary }}>No transactions yet</Text>
+            <Text style={{ fontSize: typography.fontSize.xs, color: colors.textMuted, marginTop: 4, textAlign: 'center' }}>
+              Your wallet top-ups, payments, and refunds will appear here.
+            </Text>
+          </View>
+        ) : transactions.map((tx) => (
           <View key={tx.id} style={styles.txRow}>
             <View style={styles.txLeft}>
               <View style={[styles.txIconCircle, tx.type === 'credit' ? styles.txCreditIcon : styles.txDebitIcon]}>

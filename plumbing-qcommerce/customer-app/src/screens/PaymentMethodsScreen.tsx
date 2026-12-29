@@ -14,15 +14,17 @@ import { canUseDevMockFallbacks } from '../services/mockPolicy';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AppStackParamList } from '../types/navigation';
 import { SvgNavigationArrowLeft } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'PaymentMethods'>;
 
 export function PaymentMethodsScreen({ navigation }: Props) {
   const devMode = canUseDevMockFallbacks();
-  const showUnavailable = () => Alert.alert('Feature unavailable', 'Payment method updates are not available in staging.');
+  const showUnavailable = () => Alert.alert('Payment options', 'Cash on Delivery is available at checkout after your service is completed. Online payments are coming soon.');
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -32,15 +34,15 @@ export function PaymentMethodsScreen({ navigation }: Props) {
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.noticeCard}>
-          <Text style={styles.noticeTitle}>Saved payment methods</Text>
-          <Text style={styles.noticeText}>Live card, wallet, and payment-method mutation APIs are not available in staging.</Text>
+          <Text style={styles.noticeTitle}>Cash on Delivery</Text>
+          <Text style={styles.noticeText}>Pay directly in cash once your plumbing service is completed. Select Cash on Delivery from your order details screen.</Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Current staging behavior</Text>
-          <Text style={styles.bullet}>• Card add/remove is disabled</Text>
-          <Text style={styles.bullet}>• Wallet link/unlink is disabled</Text>
-          <Text style={styles.bullet}>• Real payment methods will appear only when backend support exists</Text>
+          <Text style={styles.sectionTitle}>Coming soon</Text>
+          <Text style={styles.bullet}>• UPI & Cards online checkout</Text>
+          <Text style={styles.bullet}>• Saved payment methods</Text>
+          <Text style={styles.bullet}>• FixKart Wallet top-ups</Text>
         </View>
 
         {devMode && (
@@ -54,6 +56,7 @@ export function PaymentMethodsScreen({ navigation }: Props) {
           <Text style={styles.disabledActionText}>Manage Payment Methods</Text>
         </TouchableOpacity>
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -61,7 +64,7 @@ export function PaymentMethodsScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.layout, paddingVertical: spacing.md, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, gap: spacing.md },
-  backButton: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
+  backButton: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
   backButtonText: { fontSize: 22, color: colors.textPrimary, fontWeight: 'bold' },
   title: { fontSize: typography.fontSize.lg, fontWeight: typography.fontWeight.bold, color: colors.textPrimary },
   scrollContent: { padding: spacing.layout, paddingBottom: spacing.huge, gap: spacing.md },

@@ -23,6 +23,7 @@ import { AppStackParamList } from '../types/navigation';
 import { ProductRepository } from '../services/products/productRepository';
 import { ProductDTO } from '../services/products/productTypes';
 import { SvgNavigationArrowLeft, SvgActionsFilter, SvgActionsSort } from '../assets/svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'ProductListing'>;
 
@@ -115,6 +116,7 @@ export function ProductListingScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <SvgNavigationArrowLeft width={20} height={20} stroke={colors.textPrimary} />
@@ -187,6 +189,7 @@ export function ProductListingScreen({ route, navigation }: Props) {
           </View>
         </TouchableOpacity>
       )}
+      </WebContainer>
     </SafeAreaView>
   );
 }
@@ -207,9 +210,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,
