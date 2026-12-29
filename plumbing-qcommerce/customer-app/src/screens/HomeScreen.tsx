@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Platform,
   Pressable,
   SafeAreaView,
@@ -16,6 +17,7 @@ import io, { Socket } from 'socket.io-client';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { StoreCard } from '../components/cards/StoreCard';
+import { FeaturedProductCard } from '../components/cards/FeaturedProductCard';
 import { SearchBar } from '../components/common/SearchBar';
 import { borderRadius, colors, spacing, typography } from '../theme';
 import { AuthRepository } from '../services/auth/authRepository';
@@ -30,6 +32,7 @@ import { addToCart as addToCartAction, clearCart as clearCartAction, setStoreId 
 import { loginStart, loginSuccess, loginFailure, logout } from '../redux/slices/authSlice';
 import { startSearching, stopSearching, setActiveJob, setBookingConfig } from '../redux/slices/plumbersSlice';
 import { setActiveProductOrder, updateProductOrderStatus } from '../redux/slices/ordersSlice';
+import { setSelectedAddress } from '../redux/slices/addressSlice';
 import { AppIcon } from '../components/common/AppIcon';
 import { IconBadge } from '../components/common/IconBadge';
 import { AnimatedBanner } from '../components/common/AnimatedBanner';
@@ -154,6 +157,7 @@ interface Product {
   name: string;
   description: string;
   price: number;
+  imageUrl?: string | null;
   categoryName: string;
 }
 
@@ -192,6 +196,10 @@ export function HomeScreen({ navigation }: any) {
 
   // Notifications state for badge count
   const unreadCount = useSelector((state: RootState) => state.notifications.unreadCount);
+  const addresses = useSelector((state: RootState) => state.address.addresses);
+  const selectedAddressId = useSelector((state: RootState) => state.address.selectedId);
+  const [locationModalVisible, setLocationModalVisible] = useState(false);
+  const selectedAddress = addresses.find((a) => a.id === selectedAddressId) ?? null;
 
   // Phase 3: Plumber mid-job material request payment
   const [materialPaymentRequest, setMaterialPaymentRequest] = useState<MaterialPaymentRequest | null>(null);
@@ -470,12 +478,9 @@ export function HomeScreen({ navigation }: any) {
       navigation.navigate('Categories');
     } else {
       dispatch(setBookingConfig({ mode: selectedMode, category: category.categoryValue }));
-      navigation.navigate('PlumberConfirmation', {
-        issueType: category.name,
-        issueCategory: category.categoryValue,
-        description: category.name,
-        urgency: 'NORMAL',
-        scheduledFor: null,
+      navigation.navigate('ServiceDetail', {
+        title: category.name,
+        categoryValue: category.categoryValue,
       });
     }
   };
@@ -671,11 +676,19 @@ export function HomeScreen({ navigation }: any) {
     <SafeAreaView style={styles.container}>
       <WebContainer>
       <View style={styles.header}>
-        <View style={styles.locationSelector}>
+        <TouchableOpacity
+          style={styles.locationSelector}
+          onPress={() => setLocationModalVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Select delivery location"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
           <AppIcon icon={LocationPinIcon} size={18} color={colors.primary} />
-          <Text style={styles.locationTitle}>Select location</Text>
+          <Text style={styles.locationTitle} numberOfLines={1}>
+            {selectedAddress ? selectedAddress.label : 'Select location'}
+          </Text>
           <SvgNavigationChevronDown width={14} height={14} stroke={colors.textPrimary} />
-        </View>
+        </TouchableOpacity>
         <IconBadge count={unreadCount}>
           <TouchableOpacity
             style={styles.notificationBell}
@@ -748,6 +761,49 @@ export function HomeScreen({ navigation }: any) {
               </TouchableOpacity>
             ))}
           </View>
+        </View>
+
+        <View style={styles.featuredSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Featured Products</Text>
+            <TouchableOpacity
+              style={styles.seeAllBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => navigation.navigate('Categories')}
+              accessibilityRole="button"
+              accessibilityLabel="Browse all products"
+            >
+              <Text style={styles.seeAllLink}>See all</Text>
+            </TouchableOpacity>
+          </View>
+          {Array.isArray(products) && products.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.featuredRail}
+            >
+              {products.map((p) => (
+                <FeaturedProductCard
+                  key={p.id}
+                  id={p.id}
+                  name={p.name}
+                  price={p.price}
+                  categoryName={p.categoryName}
+                  imageUrl={p.imageUrl}
+                  quantityInCart={cart[p.id] || 0}
+                  onAdd={() => addToCart(p.id)}
+                  onPress={() => navigation.navigate('ProductDetails', { productId: p.id })}
+                />
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={styles.emptyMaterialsCard}>
+              <Text style={styles.emptyMaterialsTitle}>Materials catalog coming soon</Text>
+              <Text style={styles.emptyMaterialsSub}>
+                No standalone parts are listed right now. Nearby hardware stores can supply materials during your booked visit.
+              </Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.storesSection}>
@@ -910,6 +966,64 @@ export function HomeScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={locationModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLocationModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>Select Delivery Location</Text>
+            {addresses.length === 0 ? (
+              <Text style={styles.modalEmptyText}>
+                No saved addresses yet. Add one for faster bookings and deliveries.
+              </Text>
+            ) : (
+              addresses.map((addr) => {
+                const isSelected = addr.id === selectedAddressId;
+                return (
+                  <TouchableOpacity
+                    key={addr.id}
+                    style={[styles.modalAddressRow, isSelected && styles.modalAddressRowSelected]}
+                    onPress={() => {
+                      dispatch(setSelectedAddress(addr.id));
+                      setLocationModalVisible(false);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select address ${addr.label}`}
+                  >
+                    <Text style={styles.modalAddressLabel}>{addr.label}</Text>
+                    <Text style={styles.modalAddressLine} numberOfLines={2}>
+                      {addr.addressLine}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })
+            )}
+            <TouchableOpacity
+              style={styles.modalPrimaryBtn}
+              onPress={() => {
+                setLocationModalVisible(false);
+                navigation.navigate('AddressManagement');
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Add new address"
+            >
+              <Text style={styles.modalPrimaryBtnText}>+ Add New Address</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modalCancelBtn}
+              onPress={() => setLocationModalVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close location picker"
+            >
+              <Text style={styles.modalCancelBtnText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
       </WebContainer>
     </SafeAreaView>
   );
@@ -1035,6 +1149,84 @@ const styles = StyleSheet.create({
   heroSub: { color: '#D1FAE5', fontSize: 15, lineHeight: 22, marginTop: 10 },
   whatNeedSection: {
     marginBottom: spacing.lg,
+  },
+  featuredSection: {
+    marginBottom: spacing.lg,
+  },
+  featuredRail: {
+    gap: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.layout,
+  },
+  modalSheet: {
+    width: '100%',
+    maxWidth: 440,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  modalTitle: {
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
+  },
+  modalEmptyText: {
+    fontSize: typography.fontSize.sm,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    marginBottom: spacing.xs,
+  },
+  modalAddressRow: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: spacing.md,
+    backgroundColor: colors.background,
+  },
+  modalAddressRowSelected: {
+    borderColor: colors.primary,
+    backgroundColor: '#EFF6FF',
+  },
+  modalAddressLabel: {
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+  },
+  modalAddressLine: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  modalPrimaryBtn: {
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.xs,
+  },
+  modalPrimaryBtnText: {
+    color: colors.surface,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
+  },
+  modalCancelBtn: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelBtnText: {
+    color: colors.textSecondary,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
   },
   categoriesGrid: {
     flexDirection: 'row',

@@ -19,7 +19,9 @@ vi.mock('react-native', async () => {
   const animOp = () => ({ start: vi.fn(), stop: vi.fn(), reset: vi.fn() });
   return {
     ActivityIndicator: 'ActivityIndicator',
+    Image: 'Image',
     KeyboardAvoidingView: 'KeyboardAvoidingView',
+    Modal: 'Modal',
     Alert: { alert: vi.fn() },
     Platform: { OS: 'ios', select: (obj: any) => obj.ios ?? obj.default },
     Pressable: 'Pressable',

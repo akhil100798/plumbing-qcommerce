@@ -100,7 +100,7 @@ export function StoreCard({
           <View style={[styles.statusDot, isOpen ? styles.dotOpen : styles.dotClosed]} />
           <Text style={styles.statusLabel}>{isOpen ? 'Open Now' : 'Closed'}</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={styles.ctaText}>Browse Hub Inventory</Text><SvgNavigationArrowRight width={14} height={14} stroke={colors.primary} style={{ marginLeft: 4 }} /></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}><Text style={styles.ctaText}>Browse Store</Text><SvgNavigationArrowRight width={14} height={14} stroke={colors.primary} style={{ marginLeft: 4 }} /></View>
       </View>
     </TouchableOpacity>
   );
