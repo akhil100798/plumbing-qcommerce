@@ -17,7 +17,7 @@ import {
   SvgNavigationChevronUp,
   SvgNavigationChevronDown,
   SvgActionsChat,
-  SvgActionsCall,
+  SvgProfileEmail,
   SvgProfileDocumentLegal,
 } from '../assets/svg';
 import { WebContainer } from '../components/common/WebContainer';
@@ -79,7 +79,7 @@ export function SupportScreen({ navigation }: Props) {
           onPress={() => alert('Launching customer live support chat...')}
         />
         <SupportOptionCard
-          icon={<SvgActionsCall width={22} height={22} stroke={colors.primary} />}
+          icon={<SvgProfileEmail width={22} height={22} stroke={colors.primary} />}
           title="Email Support"
           description="Reach our support team at support@fixkart.in"
           onPress={() => alert('Support email: support@fixkart.in')}

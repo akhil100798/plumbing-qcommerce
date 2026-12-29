@@ -33,16 +33,21 @@ import { setActiveProductOrder, updateProductOrderStatus } from '../redux/slices
 import { AppIcon } from '../components/common/AppIcon';
 import { IconBadge } from '../components/common/IconBadge';
 import { AnimatedBanner } from '../components/common/AnimatedBanner';
-import { SvgNavigationChevronDown } from '../assets/svg';
+import {
+  SvgNavigationChevronDown,
+  SvgPlumbingToilet,
+  SvgPlumbingWaterPump,
+  SvgCategoriesWaterTanks,
+  SvgStatusLightning,
+  SvgEcommerceStore,
+  SvgPaymentsShieldSecure,
+} from '../assets/svg';
 import { WebContainer } from '../components/common/WebContainer';
 
 import LocationPinIcon from '../assets/icons/location-pin.svg';
 import NotificationIcon from '../assets/icons/notification.svg';
 import PipeLeakIcon from '../assets/icons/pipe-leak.svg';
 import TapRepairIcon from '../assets/icons/tap-repair.svg';
-import ToiletRepairIcon from '../assets/icons/plumbing.svg';
-import WaterTankIcon from '../assets/icons/water-heater.svg';
-import MotorRepairIcon from '../assets/icons/repair.svg';
 import PlusIcon from '../assets/icons/plus.svg';
 import SplashHero from '../assets/illustrations/customer-splash-hero.svg';
 import PlumberHero from '../assets/illustrations/plumber-service-hero.svg';
@@ -134,9 +139,9 @@ const getCategoryIcon = (iconName: string) => {
   switch (iconName) {
     case 'pipe-leak': return PipeLeakIcon;
     case 'tap-repair': return TapRepairIcon;
-    case 'drain-cleaning': return ToiletRepairIcon;
-    case 'water-heater': return WaterTankIcon;
-    case 'repair': return MotorRepairIcon;
+    case 'drain-cleaning': return SvgPlumbingToilet;
+    case 'water-heater': return SvgCategoriesWaterTanks;
+    case 'repair': return SvgPlumbingWaterPump;
     case 'plus': return PlusIcon;
     default: return PipeLeakIcon;
   }
@@ -816,7 +821,13 @@ export function HomeScreen({ navigation }: any) {
                 onPress={() => dispatch(setBookingConfig({ mode: option.id, category: selectedCategory }))}
               >
                 <View style={[styles.modeIcon, { backgroundColor: option.accent }]}>
-                  <Text style={styles.modeIconText}>{option.title.slice(0, 1)}</Text>
+                  {option.id === 'quick' ? (
+                    <SvgStatusLightning width={20} height={20} stroke="#FFFFFF" />
+                  ) : option.id === 'store' ? (
+                    <SvgEcommerceStore width={20} height={20} stroke="#FFFFFF" />
+                  ) : (
+                    <SvgPaymentsShieldSecure width={20} height={20} stroke="#FFFFFF" />
+                  )}
                 </View>
                 <View style={styles.modeCopy}>
                   <Text style={styles.modeTitle}>{option.title}</Text>

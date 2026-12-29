@@ -14,23 +14,8 @@ interface AddressState {
 }
 
 const initialState: AddressState = {
-  addresses: [
-    {
-      id: 1,
-      label: 'Home',
-      name: 'Akhil Kumar',
-      addressLine: 'Flat 402, Block A, Green Meadows Apartments, Madhapur, Hyderabad, 500081',
-      phone: '+91 98765 43210',
-    },
-    {
-      id: 2,
-      label: 'Office',
-      name: 'Akhil Kumar (PlumbCommerce)',
-      addressLine: 'CoWork Zone, 3rd Floor, Image Gardens Lane, Madhapur, Hyderabad, 500081',
-      phone: '+91 98765 43210',
-    },
-  ],
-  selectedId: 1,
+  addresses: [],
+  selectedId: 0,
 };
 
 const addressSlice = createSlice({

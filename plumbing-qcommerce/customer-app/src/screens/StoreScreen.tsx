@@ -21,6 +21,7 @@ import { apiClient } from '../services/apiClient';
 
 import { EmptyStateCard } from '../components/common/EmptyStateCard';
 import EmptyStateIcon from '../assets/icons/empty-state.svg';
+import { WebContainer } from '../components/common/WebContainer';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'StoreTab'>,
@@ -103,6 +104,7 @@ export function StoreScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <WebContainer>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Hardware Stores</Text>
         <Text style={styles.headerSub}>Find nearest partner inventory stores</Text>
@@ -154,6 +156,7 @@ export function StoreScreen({ navigation }: Props) {
           ))
         )}
       </ScrollView>
+      </WebContainer>
     </SafeAreaView>
   );
 }

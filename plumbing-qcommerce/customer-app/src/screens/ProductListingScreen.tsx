@@ -22,7 +22,7 @@ import { AppStackParamList } from '../types/navigation';
 
 import { ProductRepository } from '../services/products/productRepository';
 import { ProductDTO } from '../services/products/productTypes';
-import { SvgNavigationArrowLeft, SvgActionsFilter, SvgActionsSort } from '../assets/svg';
+import { SvgNavigationArrowLeft, SvgActionsFilter, SvgActionsSort, SvgIllustrationsEmptySearch } from '../assets/svg';
 import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'ProductListing'>;
@@ -159,6 +159,15 @@ export function ProductListingScreen({ route, navigation }: Props) {
           data={products}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.listContent}
+          ListEmptyComponent={
+            <View style={styles.emptyCard}>
+              <SvgIllustrationsEmptySearch width={110} height={90} />
+              <Text style={styles.emptyTitle}>No products listed yet</Text>
+              <Text style={styles.emptySub}>
+                Standalone hardware items for {categoryName} are not available right now. Check back soon or book a plumber visit.
+              </Text>
+            </View>
+          }
           renderItem={({ item }) => (
             <ProductCard
               id={item.id}
@@ -255,6 +264,28 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: spacing.layout,
+  },
+  emptyCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: spacing.xl,
+    alignItems: 'center',
+    marginTop: spacing.md,
+  },
+  emptyTitle: {
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textPrimary,
+    marginTop: spacing.md,
+  },
+  emptySub: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginTop: spacing.xs,
   },
   loader: {
     flex: 1,
