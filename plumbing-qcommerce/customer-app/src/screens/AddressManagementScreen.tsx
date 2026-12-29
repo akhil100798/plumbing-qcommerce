@@ -25,11 +25,17 @@ import { WebContainer } from '../components/common/WebContainer';
 
 type Props = StackScreenProps<AppStackParamList, 'AddressManagement'>;
 
-export function AddressManagementScreen({ navigation }: Props) {
+export function AddressManagementScreen({ navigation, route }: Props) {
   const dispatch = useDispatch();
   const { addresses, selectedId } = useSelector((state: RootState) => state.address);
   const [accessMessage, setAccessMessage] = React.useState('');
-  const [showForm, setShowForm] = React.useState(false);
+  const [showForm, setShowForm] = React.useState(Boolean(route.params?.openAddForm));
+
+  useEffect(() => {
+    if (route.params?.openAddForm) {
+      setShowForm(true);
+    }
+  }, [route.params?.openAddForm]);
 
   useEffect(() => {
     const fetchAddresses = async () => {

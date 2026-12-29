@@ -50,7 +50,7 @@ export type AppStackParamList = {
   ServiceDiagnosis: { orderId: number; plumberName: string | null };
   MaterialApproval: { serviceOrderId: number; plumberName: string };
   ServiceCompletion: { orderId: number; plumberName?: string };
-  AddressManagement: undefined;
+  AddressManagement: { openAddForm?: boolean } | undefined;
   PaymentMethods: undefined;
   Settings: undefined;
   Wallet: undefined;

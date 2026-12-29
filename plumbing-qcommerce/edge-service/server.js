@@ -109,7 +109,7 @@ function createEdgeApp(options = {}) {
         res.setHeader('X-Frame-Options', 'DENY');
         res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-        res.setHeader('Content-Security-Policy', "default-src 'self'");
+        res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
         res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         next();
     });
