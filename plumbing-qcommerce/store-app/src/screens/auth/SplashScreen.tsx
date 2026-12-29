@@ -20,7 +20,7 @@ export function SplashScreen() {
   const dispatch = useAppDispatch();
   const navigation = useNavigation<NavigationProp<AppStackParamList>>();
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.timing(fadeAnim, {
@@ -73,7 +73,7 @@ export function SplashScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0E54DC" />
+      <StatusBar barStyle="light-content" backgroundColor="#0B45C4" />
 
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
         {/* Brand Icon Badge */}
@@ -113,7 +113,7 @@ export function SplashScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0E54DC',
+    backgroundColor: '#0B45C4',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: spacing.huge,
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   subtitleBadge: {
     fontSize: 12,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: '#FFFFFF',
     letterSpacing: 2.5,
     marginTop: 4,
     marginBottom: spacing.md,
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.md,
     lineHeight: 22,
     fontWeight: typography.fontWeight.medium,
-    color: 'rgba(255, 255, 255, 0.9)',
+    color: '#FFFFFF',
     textAlign: 'center',
     marginTop: spacing.xs,
   },

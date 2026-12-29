@@ -216,7 +216,7 @@ export function LoginScreen({ navigation }: Props) {
           {/* Top Brand Logo */}
           <View style={styles.brandContainer}>
             <View style={styles.brandIconBox}>
-              <SvgBrandLogoMark width={48} height={48} />
+              <SvgBrandLogoMark width={38} height={38} />
             </View>
             <Text style={styles.brandTitleFix}>
               Fix<Text style={styles.brandTitleKart}>Kart</Text>
@@ -274,9 +274,13 @@ export function LoginScreen({ navigation }: Props) {
 
             <View style={styles.forgotRow}>
               <TouchableOpacity
-                onPress={() => notify('Password Reset', 'Please contact support to reset your password.')}
+                onPress={() =>
+                  setFormError('To reset your password, contact support at support@fixkart.in.')
+                }
                 style={styles.forgotPasswordBtn}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Forgot password?"
               >
                 <Text style={styles.forgotText}>Forgot password?</Text>
               </TouchableOpacity>
@@ -332,6 +336,8 @@ export function LoginScreen({ navigation }: Props) {
               onPress={() => navigation.navigate('Register')}
               style={styles.signUpBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="link"
+              accessibilityLabel="Sign up now"
             >
               <Text style={styles.footerLink}>Sign up now</Text>
             </TouchableOpacity>
