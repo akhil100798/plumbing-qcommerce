@@ -1006,7 +1006,7 @@ export function HomeScreen({ navigation }: any) {
               style={styles.modalPrimaryBtn}
               onPress={() => {
                 setLocationModalVisible(false);
-                navigation.navigate('AddressManagement');
+                navigation.navigate('AddressManagement', { openAddForm: true });
               }}
               accessibilityRole="button"
               accessibilityLabel="Add new address"
