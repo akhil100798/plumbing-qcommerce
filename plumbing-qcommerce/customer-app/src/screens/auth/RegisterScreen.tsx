@@ -234,7 +234,12 @@ export function RegisterScreen({ navigation }: Props) {
           {/* Login Footer */}
           <View style={styles.footerRow}>
             <Text style={styles.footerPrompt}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Login')}
+              accessibilityRole="link"
+              accessibilityLabel="Log in"
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
               <Text style={styles.footerLink}>Log in</Text>
             </TouchableOpacity>
           </View>

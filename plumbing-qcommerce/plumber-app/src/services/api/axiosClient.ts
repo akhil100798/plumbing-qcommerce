@@ -166,21 +166,24 @@ apiClient.interceptors.response.use(
 
     let message = 'An unexpected error occurred.';
     const data = error.response?.data as any;
+    const isTimeout =
+      error.code === 'ECONNABORTED' ||
+      (typeof error.message === 'string' && /timeout/i.test(error.message));
     if (data && data.message) {
       message = data.message;
     } else if (data && data.error) {
       message = data.error;
     } else if (error.response?.status === 401 && requestUrl.includes('/auth/login')) {
       message = 'Invalid email or password.';
+    } else if (isTimeout) {
+      message = 'Server is waking up — please try again in a few seconds.';
     } else if (error.message) {
       message = error.message;
     }
 
-    console.error('API Error:', {
-      url: error.config?.url,
-      status: error.response?.status,
-      message,
-    });
+    console.error(
+      `API Error [${error.response?.status ?? 'NETWORK'}] ${error.config?.url ?? ''}: ${message}`
+    );
 
     return Promise.reject(new Error(message));
   }

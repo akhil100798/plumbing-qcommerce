@@ -95,7 +95,13 @@ export function RegisterScreen({ navigation }: Props) {
         {/* Header Bar */}
         <View style={styles.topHeader}>
           <TouchableOpacity
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('Login');
+              }
+            }}
             style={styles.backBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
@@ -227,6 +233,9 @@ export function RegisterScreen({ navigation }: Props) {
             <TouchableOpacity
               style={styles.showPassToggle}
               onPress={() => setShowPassword(!showPassword)}
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? 'Hide passwords' : 'Show passwords'}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <StoreIcon name={showPassword ? 'eye-off' : 'eye'} size={16} color={colors.textSecondary} />
               <Text style={styles.showPassText}>{showPassword ? 'Hide Passwords' : 'Show Passwords'}</Text>
@@ -392,6 +401,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minHeight: 44,
+    paddingVertical: 8,
     marginTop: 4,
   },
   showPassText: {

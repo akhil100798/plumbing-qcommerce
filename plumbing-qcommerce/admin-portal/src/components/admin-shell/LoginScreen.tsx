@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Wrench } from "lucide-react";
+import { Eye, EyeOff, Wrench } from "lucide-react";
 
 import { clearStoredToken, getStoredToken, setStoredToken } from "@/services/apiClient";
 import { getCurrentAdminAccess, PORTAL_ROLES } from "@/services/rbacService";
@@ -12,6 +12,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState("");
@@ -99,7 +100,7 @@ export default function LoginScreen() {
       <div className="login-panel">
         <div className="login-brand">
           <div className="admin-mark" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Wrench size={22} strokeWidth={2.5} />
+            <Wrench size={22} strokeWidth={2.5} viewBox="0 0 24 24" />
           </div>
           <div>
             <h1 className="login-title">FixKart</h1>
@@ -115,7 +116,38 @@ export default function LoginScreen() {
 
           <div className="field">
             <label className="field-label" htmlFor="password">Password</label>
-            <input id="password" className="field-input" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" required />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input
+                id="password"
+                className="field-input"
+                style={{ width: "100%", paddingRight: "48px" }}
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Password"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                style={{
+                  position: "absolute",
+                  right: "2px",
+                  width: "44px",
+                  height: "44px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "#64748b",
+                }}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </div>
 
           {error ? <div className="field-error">{error}</div> : null}

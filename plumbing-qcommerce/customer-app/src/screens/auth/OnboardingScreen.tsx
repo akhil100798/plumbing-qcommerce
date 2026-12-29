@@ -81,7 +81,7 @@ export function OnboardingScreen({ navigation }: Props) {
       <View style={styles.topHeader}>
         <View style={styles.logoRow}>
           <View style={styles.logoBox}>
-            <SvgBrandLogoMark width={48} height={48} />
+            <SvgBrandLogoMark width={36} height={36} />
           </View>
           <View>
             <Text style={styles.logoFix}>
@@ -101,7 +101,7 @@ export function OnboardingScreen({ navigation }: Props) {
             <Text style={styles.skipText}>Skip</Text>
           </TouchableOpacity>
         ) : (
-          <View style={{ width: 44 }} />
+          <View style={{ width: 44, height: 44, minHeight: 44 }} />
         )}
       </View>
 

@@ -122,7 +122,7 @@ export function SplashScreen({ navigation }: Props) {
           ]}
         >
           <View style={styles.brandIconBox}>
-            <SvgBrandLogoMark width={56} height={56} />
+            <SvgBrandLogoMark width={44} height={44} />
           </View>
           <Text style={styles.brandTitleFix}>
             Fix<Text style={styles.brandTitleKart}>Kart</Text>
