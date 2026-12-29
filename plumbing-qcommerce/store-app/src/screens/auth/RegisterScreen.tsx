@@ -94,11 +94,17 @@ export function RegisterScreen({ navigation }: Props) {
       >
         {/* Header Bar */}
         <View style={styles.topHeader}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
             <StoreIcon name="arrow-left" size={20} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Register Store</Text>
-          <View style={{ width: 24 }} />
+          <View style={{ width: 44 }} />
         </View>
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -274,7 +280,10 @@ function Field({ label, multiline, ...props }: any) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   topHeader: {
-    height: 52,
+    minHeight: 56,
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -284,7 +293,11 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   backBtn: {
-    padding: spacing.xs,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTitle: {
     fontSize: typography.fontSize.md,
@@ -361,6 +374,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: '#FAFAFA',
     fontSize: typography.fontSize.sm,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null),
   },
   multilineInput: {
     height: 72,

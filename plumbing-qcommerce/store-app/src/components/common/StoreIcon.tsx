@@ -32,6 +32,7 @@ import InventoryIcon from '../../assets/icons/inventory.svg';
 import LocationPinIcon from '../../assets/icons/location-pin.svg';
 import LogoMarkIcon from '../../assets/icons/logo-mark.svg';
 import LogoutIcon from '../../assets/icons/logout.svg';
+import MailIcon from '../../assets/icons/mail.svg';
 import LowStockIcon from '../../assets/icons/low-stock.svg';
 import MaterialRequestIcon from '../../assets/icons/material-request.svg';
 import MessageIcon from '../../assets/icons/message.svg';
@@ -154,6 +155,7 @@ export const ICON_REGISTRY: Record<string, React.FC<SvgProps>> = {
   barcode: BarcodeIcon,
   chat: ChatIcon,
   message: MessageIcon,
+  mail: MailIcon,
   'empty-state': EmptyStateIcon,
   'stock-update': StockUpdateIcon,
   'product-add': ProductAddIcon,
