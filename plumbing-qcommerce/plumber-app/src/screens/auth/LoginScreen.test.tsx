@@ -14,6 +14,7 @@ vi.mock('react-native', () => {
   const make = (name: string) => (props: any) => React.createElement(name, props, props.children);
   return {
     Alert: { alert: vi.fn() },
+    Image: make('Image'),
     KeyboardAvoidingView: make('KeyboardAvoidingView'),
     Platform: { OS: 'web' },
     ScrollView: make('ScrollView'),

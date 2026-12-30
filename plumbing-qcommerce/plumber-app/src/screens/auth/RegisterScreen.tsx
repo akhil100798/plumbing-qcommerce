@@ -13,11 +13,13 @@ import {
 import { useDispatch } from 'react-redux';
 
 import {
+  SvgActionCall,
   SvgActionEye,
   SvgActionEyeOff,
   SvgActionLock,
   SvgActionMail,
   SvgNavArrowLeft,
+  SvgProfileUser,
 } from '../../assets/svg';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
 import { ScreenWrapper } from '../../components/common/ScreenWrapper';
@@ -115,9 +117,16 @@ export function RegisterScreen({ navigation }: Props) {
             Create your account. KYC can be completed after registration.
           </Text>
           <View style={styles.card}>
-            <Field label="Full name" value={fullName} onChangeText={setFullName} />
+            <Field
+              label="Full name"
+              placeholder="Enter your full name"
+              value={fullName}
+              onChangeText={setFullName}
+              leftIcon={<SvgProfileUser width={18} height={18} stroke="#64748B" fill="none" />}
+            />
             <Field
               label="Email"
+              placeholder="you@example.com"
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -125,9 +134,11 @@ export function RegisterScreen({ navigation }: Props) {
             />
             <Field
               label="Mobile number"
+              placeholder="10-digit mobile number"
               value={phone}
               onChangeText={(v: string) => setPhone(v.replace(/\D/g, '').slice(0, 10))}
               keyboardType="phone-pad"
+              leftIcon={<SvgActionCall width={18} height={18} stroke="#64748B" fill="none" />}
             />
             <Field
               label="Password"

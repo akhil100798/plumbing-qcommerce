@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -18,6 +19,7 @@ import { ScreenWrapper } from '../../components/common/ScreenWrapper';
 import { authService } from '../../services/auth/authService';
 import { colors } from '../../theme';
 import { AuthStackParamList } from '../../types/navigation';
+import { MASCOT_ASSETS } from '../../assets/images/mascot';
 import { authStart, authSuccess, authFailure } from '../../redux/slices/authSlice';
 import {
   SvgActionEye,
@@ -101,14 +103,18 @@ export function LoginScreen({ navigation }: Props) {
           ) : null}
 
           <View style={styles.brandRow}>
-            <View style={styles.brandBadge}>
-              <SvgPlumbWrench width={24} height={24} stroke="#0755E9" fill="none" />
-            </View>
+            <Image
+              source={MASCOT_ASSETS.partnerBrand}
+              style={{ width: 52, height: 52 }}
+              resizeMode="contain"
+              accessibilityRole="image"
+              accessibilityLabel="FixKart Service Partner mascot logo"
+            />
             <View>
               <Text style={styles.brandTitle}>
-                Fix<Text style={{ color: '#0755E9' }}>Kart</Text>
+                Fix<Text style={{ color: '#00A6D6' }}>Kart</Text>
               </Text>
-              <Text style={styles.brandSub}>PARTNER</Text>
+              <Text style={styles.brandSub}>SERVICE PARTNER</Text>
             </View>
           </View>
 

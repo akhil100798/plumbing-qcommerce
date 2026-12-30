@@ -14,7 +14,7 @@ import { StitchButton } from '../../components/common/StitchButton';
 import { colors, spacing, typography } from '../../theme';
 import { AuthStackParamList } from '../../types/navigation';
 import { plumberMascotSource } from '../../assets/images/mascot';
-import { SvgBrandLogoMark } from '../../assets/svg';
+import FixKartCustomerLogo from '../../../assets/brand/fixkart-customer.svg';
 
 type Props = StackScreenProps<AuthStackParamList, 'Onboarding'>;
 
@@ -81,7 +81,12 @@ export function OnboardingScreen({ navigation }: Props) {
       <View style={styles.topHeader}>
         <View style={styles.logoRow}>
           <View style={styles.logoBox}>
-            <SvgBrandLogoMark width={48} height={48} />
+            <FixKartCustomerLogo
+              width={52}
+              height={36}
+              accessibilityRole="image"
+              accessibilityLabel="FixKart Home Services logo"
+            />
           </View>
           <View>
             <Text style={styles.logoFix}>
@@ -101,7 +106,7 @@ export function OnboardingScreen({ navigation }: Props) {
             <Text style={styles.skipText}>Skip</Text>
           </TouchableOpacity>
         ) : (
-          <View style={{ width: 44 }} />
+          <View style={{ width: 44, height: 44, minHeight: 44 }} />
         )}
       </View>
 
@@ -176,18 +181,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoBox: {
-    width: 36,
-    height: 36,
+    width: 56,
+    height: 40,
     borderRadius: 10,
-    backgroundColor: colors.primary,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.xs,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#E0EEF8',
   },
   logoWrench: {
     fontSize: 18,
@@ -195,11 +197,11 @@ const styles = StyleSheet.create({
   logoFix: {
     fontSize: 18,
     fontWeight: typography.fontWeight.black,
-    color: colors.textPrimary,
+    color: '#002E63',
     lineHeight: 20,
   },
   logoKart: {
-    color: colors.primary,
+    color: '#00A6D6',
   },
   logoSub: {
     fontSize: 9,

@@ -23,6 +23,7 @@ import { authSuccess } from '../../redux/slices/authSlice';
 import { colors, spacing, typography, borderRadius, shadows } from '../../theme';
 import { AppStackParamList } from '../../types/navigation';
 import StoreIcon from '../../components/common/StoreIcon';
+import FixKartStoreLogo from '../../../assets/brand/fixkart-store.svg';
 
 type Props = StackScreenProps<AppStackParamList, any>;
 
@@ -79,13 +80,20 @@ export function LoginScreen({ navigation }: Props) {
           {/* Header Brand */}
           <View style={styles.brandHeader}>
             <View style={styles.iconBox}>
-              <StoreIcon name="store" size={28} color={colors.primary} />
+              <FixKartStoreLogo
+                width={87}
+                height={60}
+                accessibilityRole="image"
+                accessibilityLabel="FixKart Store logo"
+              />
             </View>
             <View style={styles.brandTitleRow}>
               <Text style={styles.brandFix}>Fix</Text>
               <Text style={styles.brandKart}>Kart</Text>
             </View>
-            <Text style={styles.partnerTag}>STORE PARTNER</Text>
+            <View style={styles.partnerBadge}>
+              <Text style={styles.partnerTag}>Store</Text>
+            </View>
           </View>
 
           {/* Greeting */}
@@ -268,10 +276,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   iconBox: {
-    width: 56,
-    height: 56,
+    width: 100,
+    height: 70,
     borderRadius: 16,
-    backgroundColor: '#EEF4FF',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E0EEF8',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.xs,
@@ -281,21 +291,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   brandFix: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '800',
-    color: colors.primary,
+    color: '#002E63',
   },
   brandKart: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#00A6D6',
+  },
+  partnerBadge: {
+    marginTop: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: '#E0F7FC',
+    borderWidth: 1,
+    borderColor: '#00A6D6',
   },
   partnerTag: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    color: colors.textSecondary,
-    letterSpacing: 1.5,
-    marginTop: 2,
+    color: '#002E63',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
   headingSection: {
     marginBottom: spacing.xl,
