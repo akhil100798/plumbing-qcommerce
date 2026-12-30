@@ -5,8 +5,8 @@ import {
   View,
   ActivityIndicator,
   Animated,
+  Easing,
   Image,
-  Dimensions,
 } from 'react-native';
 import { StackScreenProps } from '@react-navigation/stack';
 import { useDispatch } from 'react-redux';
@@ -17,52 +17,66 @@ import { authSuccess, logout } from '../../redux/slices/authSlice';
 import { profileService } from '../../services/profile/profileService';
 import { tokenStorage } from '../../services/api/tokenStorage';
 import { MASCOT_ASSETS } from '../../assets/images/mascot';
-import { SvgPlumbWrench } from '../../assets/svg';
 import { useNativeDriver } from '../../theme/animation';
 
-type Props = StackScreenProps<AuthStackParamList, 'Splash'>;
+const partnerBrandLogo = MASCOT_ASSETS.partnerBrand;
 
-const { width } = Dimensions.get('window');
+type Props = StackScreenProps<AuthStackParamList, 'Splash'>;
 
 export function SplashScreen({ navigation }: Props) {
   const dispatch = useDispatch();
 
-  // Animation values
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  // Animation values (start readable at opacity 1 so Splash is never invisible on reload)
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const scaleAnim = useRef(new Animated.Value(0.9)).current;
+  const slideAnim = useRef(new Animated.Value(16)).current;
   const floatAnim = useRef(new Animated.Value(0)).current;
+  const textFade = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // Entrance animation
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 800,
+        duration: 450,
+        useNativeDriver,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 650,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver,
       }),
       Animated.spring(scaleAnim, {
         toValue: 1,
         friction: 6,
-        tension: 40,
+        tension: 45,
+        useNativeDriver,
+      }),
+      Animated.timing(textFade, {
+        toValue: 1,
+        duration: 650,
+        delay: 120,
         useNativeDriver,
       }),
     ]).start();
 
-    // Subtle mascot floating
-    Animated.loop(
+    const floatLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(floatAnim, {
-          toValue: -8,
-          duration: 1500,
+          toValue: -4,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
           useNativeDriver,
         }),
         Animated.timing(floatAnim, {
           toValue: 0,
-          duration: 1500,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
           useNativeDriver,
         }),
       ])
-    ).start();
+    );
+    floatLoop.start();
 
     const checkAuth = async () => {
       try {
@@ -90,50 +104,50 @@ export function SplashScreen({ navigation }: Props) {
     };
 
     const timer = setTimeout(checkAuth, 2500);
-    return () => clearTimeout(timer);
-  }, [navigation, dispatch, fadeAnim, scaleAnim, floatAnim]);
+    return () => {
+      floatLoop.stop();
+      clearTimeout(timer);
+    };
+  }, [navigation, dispatch, fadeAnim, scaleAnim, slideAnim, floatAnim, textFade]);
 
   return (
     <View style={styles.container}>
-      {/* Brand Header */}
-      <Animated.View style={[styles.brandSection, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-        <View style={styles.logoBadge}>
-          <SvgPlumbWrench width={38} height={38} stroke="#0B57CF" fill="none" />
-        </View>
-        <Text style={styles.wordmark}>
-          Fix<Text style={styles.wordmarkHighlight}>Kart</Text>
-        </Text>
-        <Text style={styles.tagline}>Fix it. Fast. Fixed with FixKart.</Text>
-      </Animated.View>
-
-      {/* Mascot Section with City Horizon */}
-      <Animated.View style={[styles.mascotContainer, { transform: [{ translateY: floatAnim }] }]}>
-        {/* City skyline silhouette bars */}
-        <View style={styles.citySkyline}>
-          <View style={[styles.building, { height: 70, width: 28, left: 20 }]} />
-          <View style={[styles.building, { height: 95, width: 24, left: 55 }]} />
-          <View style={[styles.building, { height: 60, width: 30, left: 86 }]} />
-          <View style={[styles.building, { height: 110, width: 38, left: 122 }]} />
-          <View style={[styles.building, { height: 80, width: 26, left: 168 }]} />
-          <View style={[styles.building, { height: 100, width: 36, left: 200 }]} />
-          <View style={[styles.building, { height: 75, width: 30, left: 244 }]} />
-          <View style={[styles.building, { height: 90, width: 24, left: 280 }]} />
-        </View>
-
-        <View style={styles.mascotBadge}>
+      {/* Hero Brand Section */}
+      <View style={styles.heroCenter}>
+        <Animated.View
+          style={[
+            styles.mascotBadge,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }, { translateY: floatAnim }, { scale: scaleAnim }],
+            },
+          ]}
+        >
           <Image
-            source={MASCOT_ASSETS.mascot}
+            source={partnerBrandLogo}
             style={styles.mascotImage}
             resizeMode="contain"
+            accessibilityRole="image"
+            accessibilityLabel="FixKart Service Partner mascot logo"
           />
-        </View>
-      </Animated.View>
+        </Animated.View>
+
+        <Animated.View style={[styles.brandSection, { opacity: textFade }]}>
+          <Text style={styles.wordmark}>
+            Fix<Text style={styles.wordmarkHighlight}>Kart</Text>
+          </Text>
+          <View style={styles.pillBadge}>
+            <Text style={styles.pillBadgeText}>Service Partner</Text>
+          </View>
+          <Text style={styles.tagline}>Accept • Service • Earn</Text>
+        </Animated.View>
+      </View>
 
       {/* Footer Version Info */}
       <View style={styles.footer}>
-        <ActivityIndicator color="#0B57CF" size="small" style={{ marginBottom: 6 }} />
-        <Text style={styles.statusText}>Partnering in progress...</Text>
-        <Text style={styles.versionText}>Ver. 1.0.0</Text>
+        <ActivityIndicator color="#00A6D6" size="small" style={{ marginBottom: 6 }} />
+        <Text style={styles.statusText}>Loading partner workspace...</Text>
+        <Text style={styles.versionText}>Ver. 1.0.1</Text>
       </View>
     </View>
   );
@@ -142,90 +156,63 @@ export function SplashScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F9FF',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 54,
+    paddingTop: 48,
     paddingBottom: 28,
+  },
+  heroCenter: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  mascotBadge: {
+    width: 240,
+    height: 240,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  mascotImage: {
+    width: 230,
+    height: 230,
   },
   brandSection: {
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
   },
-  logoBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#0B57CF',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 3,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: '#E1EDFB',
-  },
   wordmark: {
-    fontSize: 34,
+    fontSize: 36,
     fontWeight: '800',
-    color: '#0B57CF',
+    color: '#002E63',
     letterSpacing: -0.5,
   },
   wordmarkHighlight: {
-    color: '#002B66',
+    color: '#00A6D6',
+  },
+  pillBadge: {
+    marginTop: 6,
+    backgroundColor: '#E0F7FC',
+    borderWidth: 1,
+    borderColor: '#00A6D6',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+  },
+  pillBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#002E63',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   tagline: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#64748B',
-    marginTop: 4,
-  },
-  mascotContainer: {
-    width: '100%',
-    flex: 1,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  citySkyline: {
-    position: 'absolute',
-    bottom: 20,
-    width: '100%',
-    maxWidth: 360,
-    alignSelf: 'center',
-    height: 120,
-    opacity: 0.18,
-  },
-  building: {
-    position: 'absolute',
-    bottom: 0,
-    backgroundColor: '#2563EB',
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
-  },
-  mascotBadge: {
-    width: 232,
-    height: 232,
-    borderRadius: 116,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#E1EDFB',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    zIndex: 10,
-    shadowColor: '#0B57CF',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 3,
-  },
-  mascotImage: {
-    width: 204,
-    height: 204,
+    fontWeight: '600',
+    color: '#334155',
+    marginTop: 8,
   },
   footer: {
     alignItems: 'center',
