@@ -20,7 +20,8 @@ import { loginFailure, loginStart, loginSuccess } from '../../redux/slices/authS
 import { AuthRepository } from '../../services/auth/authRepository';
 import { AuthResponse } from '../../services/auth/authTypes';
 import { borderRadius, colors, spacing, typography } from '../../theme';
-import { SvgBrandLogoMark, SvgBrandGoogle, SvgActionsEye, SvgActionsEyeOff } from '../../assets/svg';
+import { SvgBrandGoogle, SvgActionsEye, SvgActionsEyeOff } from '../../assets/svg';
+import FixKartCustomerLogo from '../../../assets/brand/fixkart-customer.svg';
 import { AuthStackParamList } from '../../types/navigation';
 
 type Props = StackScreenProps<AuthStackParamList, 'Login'>;
@@ -216,7 +217,12 @@ export function LoginScreen({ navigation }: Props) {
           {/* Top Brand Logo */}
           <View style={styles.brandContainer}>
             <View style={styles.brandIconBox}>
-              <SvgBrandLogoMark width={38} height={38} />
+              <FixKartCustomerLogo
+                width={58}
+                height={40}
+                accessibilityRole="image"
+                accessibilityLabel="FixKart Home Services logo"
+              />
             </View>
             <Text style={styles.brandTitleFix}>
               Fix<Text style={styles.brandTitleKart}>Kart</Text>
@@ -372,18 +378,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   brandIconBox: {
-    width: 38,
-    height: 38,
+    width: 66,
+    height: 46,
     borderRadius: 12,
-    backgroundColor: colors.primary,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#E0EEF8',
   },
   brandIconText: {
     fontSize: 20,
@@ -391,11 +394,11 @@ const styles = StyleSheet.create({
   brandTitleFix: {
     fontSize: 26,
     fontWeight: typography.fontWeight.black,
-    color: colors.primary,
+    color: '#002E63',
     letterSpacing: -0.5,
   },
   brandTitleKart: {
-    color: colors.secondary, // Stitch Emerald
+    color: '#00A6D6',
   },
   headingSection: {
     alignItems: 'center',

@@ -3,7 +3,9 @@ import { StackScreenProps } from '@react-navigation/stack';
 import React, { useEffect, useRef } from 'react';
 import {
   Animated,
+  Easing,
   Image,
+  Platform,
   Pressable,
   SafeAreaView,
   StyleSheet,
@@ -19,15 +21,20 @@ import { tokenStorage } from '../../services/tokenStorage';
 import { ProfileRepository } from '../../services/profile/profileRepository';
 import { StitchBadge } from '../../components/common/StitchBadge';
 import { plumberMascotSource } from '../../assets/images/mascot';
-import { SvgBrandLogoMark, SvgStatusLightning } from '../../assets/svg';
+import { SvgStatusLightning } from '../../assets/svg';
+import FixKartCustomerLogo from '../../../assets/brand/fixkart-customer.svg';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 type Props = StackScreenProps<AuthStackParamList, 'Splash'>;
 
 export function SplashScreen({ navigation }: Props) {
   const dispatch = useDispatch();
-  const logoScale = useRef(new Animated.Value(0.95)).current;
+  const logoScale = useRef(new Animated.Value(0.9)).current;
+  const logoSlide = useRef(new Animated.Value(16)).current;
   const logoOpacity = useRef(new Animated.Value(1)).current;
   const contentFade = useRef(new Animated.Value(1)).current;
+  const floatAnim = useRef(new Animated.Value(0)).current;
 
   const checkAuth = async () => {
     try {
@@ -75,28 +82,57 @@ export function SplashScreen({ navigation }: Props) {
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(logoScale, {
+      Animated.spring(logoScale, {
         toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
+        friction: 6,
+        tension: 45,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }),
+      Animated.timing(logoSlide, {
+        toValue: 0,
+        duration: 650,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(logoOpacity, {
         toValue: 1,
-        duration: 350,
-        useNativeDriver: true,
+        duration: 450,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(contentFade, {
         toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
+        duration: 650,
+        delay: 120,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]).start();
+
+    const floatLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, {
+          toValue: -4,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(floatAnim, {
+          toValue: 0,
+          duration: 1400,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+    floatLoop.start();
 
     const timer = setTimeout(() => {
       checkAuth();
     }, 2500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      floatLoop.stop();
+      clearTimeout(timer);
+    };
   }, []);
 
   const handleDismiss = () => {
@@ -114,15 +150,20 @@ export function SplashScreen({ navigation }: Props) {
       <View style={styles.header}>
         <Animated.View
           style={[
-            styles.brandRow,
+            styles.brandHero,
             {
               opacity: logoOpacity,
-              transform: [{ scale: logoScale }],
+              transform: [{ translateY: logoSlide }, { translateY: floatAnim }, { scale: logoScale }],
             },
           ]}
         >
-          <View style={styles.brandIconBox}>
-            <SvgBrandLogoMark width={44} height={44} />
+          <View style={styles.heroEmblemCard}>
+            <FixKartCustomerLogo
+              width={168}
+              height={116}
+              accessibilityRole="image"
+              accessibilityLabel="FixKart Home Services logo"
+            />
           </View>
           <Text style={styles.brandTitleFix}>
             Fix<Text style={styles.brandTitleKart}>Kart</Text>
@@ -130,10 +171,10 @@ export function SplashScreen({ navigation }: Props) {
         </Animated.View>
 
         <Animated.View style={{ opacity: contentFade, alignItems: 'center' }}>
-          <Text style={styles.tagline}>FIX IT FAST, FIXED.</Text>
-          <Text style={styles.subtext}>
-            Plumbing made easy. Every solution under one roof.
-          </Text>
+          <View style={styles.pillBadge}>
+            <Text style={styles.pillBadgeText}>Home Services</Text>
+          </View>
+          <Text style={styles.subtext}>Find • Book • Get It Done</Text>
         </Animated.View>
       </View>
 
@@ -192,6 +233,43 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingHorizontal: spacing.lg,
   },
+  brandHero: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  heroEmblemCard: {
+    width: 196,
+    height: 140,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+    borderWidth: 1,
+    borderColor: '#E0EEF8',
+    shadowColor: '#002E63',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 4,
+  },
+  pillBadge: {
+    backgroundColor: '#E0F7FC',
+    borderWidth: 1,
+    borderColor: '#00A6D6',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    marginBottom: spacing.xs,
+  },
+  pillBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#002E63',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -215,13 +293,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   brandTitleFix: {
-    fontSize: 32,
+    fontSize: 34,
     fontWeight: typography.fontWeight.black,
-    color: colors.textPrimary,
+    color: '#002E63',
     letterSpacing: -0.5,
   },
   brandTitleKart: {
-    color: colors.primary,
+    color: '#00A6D6',
   },
   tagline: {
     fontSize: 11,
